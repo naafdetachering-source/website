@@ -553,7 +553,7 @@ def tarief_weergave(waarde):
 @app.context_processor
 def bedrijfsgegevens():
     return {
-        "hero_foto": os.path.exists(os.path.join(app.static_folder, "img", "hero.jpg")),
+        "hero_foto": next((n for n in ("hero.webp", "hero.jpg") if os.path.exists(os.path.join(app.static_folder, "img", n))), ""),
         "sectoren": SECTOREN,
         "alle_functies": FUNCTIES,
         "pro_vakgebieden": PRO_VAKGEBIEDEN,

@@ -22,7 +22,7 @@
 
       {% if hero_foto %}
       <div class="hero-visual">
-        <img src="{{ url_for('static', filename='img/hero.jpg') }}" alt="Technisch specialist aan het werk" class="hero-foto">
+        <img src="{{ url_for('static', filename='img/' ~ hero_foto) }}" alt="Technisch specialist aan het werk" class="hero-foto">
       </div>
       {% endif %}
     </div>
