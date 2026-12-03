@@ -3,6 +3,7 @@
     {% if opdracht['sector'] %}<span class="job-tag">{{ opdracht['sector'] }}</span>{% endif %}
     <span class="job-tag">{{ opdracht['functiegebied'] }}</span>
     <span class="job-tag deadline-groen">Open</span>
+    {% if opdracht['notities'] and opdracht['notities'].startswith('Voorbeeldopdracht') %}<span class="job-tag">Voorbeeldopdracht</span>{% endif %}
     {% if opdracht['deadline_info'] %}
       {% if opdracht['deadline_info'].verstreken %}
         <span class="job-tag deadline-rood">Deadline verstreken</span>
@@ -17,6 +18,7 @@
     {% if opdracht['locatie'] %}<span>{{ opdracht['locatie'] }}{% if opdracht['werkvorm'] %} ({{ opdracht['werkvorm']|lower }}){% endif %}</span>{% endif %}
     {% if opdracht['contractvorm'] %}<span>{{ opdracht['contractvorm'] }}</span>{% endif %}
     {% if opdracht['uren'] %}<span>{{ opdracht['uren'] }}</span>{% endif %}
+    {% if opdracht['startdatum'] %}<span>Start: {{ opdracht['startdatum'] }}</span>{% endif %}
     {% if opdracht['duur'] %}<span>{{ opdracht['duur'] }}</span>{% endif %}
     {% if opdracht['tarief_indicatie'] %}<span>Vergoeding: {{ opdracht['tarief_indicatie']|tarief_weergave }}</span>{% endif %}
     {% if opdracht['sollicitatie_deadline'] %}<span>Solliciteer vóór {{ opdracht['sollicitatie_deadline'] }}</span>{% endif %}

@@ -1089,3 +1089,22 @@ nav.links .nav-sub a:hover{background:var(--blue-tint);}
 }
 
 .filter-bar .filter-getal{width:170px;padding:9px 12px;border-radius:var(--radius-s);border:1.5px solid var(--line);font-family:'Inter',sans-serif;font-size:0.9rem;background:#fff;}
+
+
+/* ---------- Feedbackronde: compacter en wit ---------- */
+section{padding:64px 0;}
+.section-head{margin-bottom:32px;}
+.hero-inner{padding:56px 0 48px;gap:40px;}
+.hero h1{font-size:clamp(2rem,3.3vw,2.85rem);line-height:1.1;}
+.hero p.lead{margin-top:16px;font-size:1.05rem;}
+.trust-row{padding:20px 0;}
+.trust-row-3{grid-template-columns:repeat(3,1fr);}
+.sector-card,.sector-card.sector-blue,.sector-card.sector-amber{background:#fff;border-top:4px solid var(--blue);}
+.sector-card:nth-child(2){border-top-color:var(--amber);}
+.alert-box{border:1px solid var(--line);border-radius:var(--radius-s);padding:32px;background:#fff;}
+.alert-box h2{font-size:1.5rem;margin-bottom:10px;}
+.alert-box p{color:var(--ink-soft);margin-bottom:18px;max-width:60ch;}
+.dual-single .dual-panel{padding:64px 28px;}
+.dual-single .dual-panel > *{max-width:760px;margin-left:auto;margin-right:auto;}
+@media (min-width: 961px){ .steps-3{grid-template-columns:repeat(3,1fr);} }
+@media (max-width: 960px){ .trust-row-3{grid-template-columns:1fr;} section{padding:48px 0;} }

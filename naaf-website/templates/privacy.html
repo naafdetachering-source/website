@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Privacyverklaring | Naaf{% endblock %}
+{% block content %}
+  <section style="padding-top:64px; padding-bottom:72px;">
+    <div class="wrap" style="max-width:760px;">
+      <div class="section-head"><h2>Privacyverklaring</h2></div>
+      <h3 style="margin:24px 0 8px;">Wie zijn wij</h3>
+      <p style="color:var(--ink-soft);">NAAF Detachering, bereikbaar via <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.{% if kvk_nummer %} KvK-nummer {{ kvk_nummer }}.{% endif %}</p>
+      <h3 style="margin:24px 0 8px;">Welke gegevens we verwerken</h3>
+      <ul class="req-list">
+        <li>Als professional: naam, e-mailadres, telefoonnummer, regio, vakgebied, contractvoorkeur, cv en wat je zelf aanvult in je profiel.</li>
+        <li>Als je op een opdracht reageert: de gegevens en het cv uit je sollicitatie.</li>
+        <li>Als bedrijf: bedrijfsnaam, contactpersoon, e-mailadres, telefoonnummer en de gegevens van je aanvraag.</li>
+        <li>Bij een vacature-alert: je e-mailadres en de voorkeuren die je invult.</li>
+      </ul>
+      <h3 style="margin:24px 0 8px;">Waarvoor</h3>
+      <p style="color:var(--ink-soft);">Om contact met je op te nemen, professionals en opdrachten aan elkaar te koppelen, bevestigingen en vacature-alerts te mailen en onze dienstverlening uit te voeren.</p>
+      <h3 style="margin:24px 0 8px;">Waar de gegevens staan</h3>
+      <p style="color:var(--ink-soft);">De website draait bij Render en de gegevens staan in een database bij Supabase. E-mails worden via een e-mailserver verstuurd. Geüploade cv's staan op de server van de website.</p>
+      <h3 style="margin:24px 0 8px;">Bewaren en jouw rechten</h3>
+      <p style="color:var(--ink-soft);">We bewaren gegevens niet langer dan nodig is voor het doel waarvoor je ze hebt achtergelaten. Je kunt altijd vragen om inzage, correctie of verwijdering van je gegevens via <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>. Een vacature-alert stop je met de afmeldlink in elke mail. Je hebt ook het recht om een klacht in te dienen bij de Autoriteit Persoonsgegevens.</p>
+    </div>
+  </section>
+{% endblock %}

@@ -11,8 +11,8 @@
       {% if contact_telefoon %}<p style="margin-bottom:8px;">Telefoon: <a href="tel:{{ contact_telefoon_href }}">{{ contact_telefoon }}</a></p>{% endif %}
       {% if vestigingsplaats %}<p style="margin-bottom:8px;">Vestiging: {{ vestigingsplaats }}</p>{% endif %}
       <p style="margin-top:28px;">
-        <a href="{{ url_for('index') }}#bedrijven" class="btn btn-blue">Ik zoek een professional</a>
-        <a href="{{ url_for('index') }}#professionals" class="btn btn-ghost-light" style="margin-left:8px;">Ik ben professional</a>
+        <a href="{{ url_for('voor_bedrijven') }}" class="btn btn-blue">Ik zoek een professional</a>
+        <a href="{{ url_for('voor_professionals') }}" class="btn btn-ghost-light" style="margin-left:8px;">Ik ben professional</a>
       </p>
     </div>
   </section>

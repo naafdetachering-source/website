@@ -63,11 +63,53 @@
     </div>
   </section>
 
+  <section id="vacature-alert" style="background:var(--surface); border-top:1px solid var(--line);">
+    <div class="wrap" style="max-width:820px;">
+      <div class="section-head" style="margin-bottom:24px;">
+        <h2>Mis geen opdracht</h2>
+        <p>Laat je e-mailadres achter en geef aan waar je naar zoekt. Bij een nieuwe passende opdracht krijg je een mail. Afmelden kan altijd met één klik.</p>
+      </div>
+      {% with messages = get_flashed_messages(with_categories=true, category_filter=['alert-success','alert-error']) %}
+        {% for category, message in messages %}<div class="flash {{ 'success' if category == 'alert-success' else 'error' }}">{{ message }}</div>{% endfor %}
+      {% endwith %}
+      <form class="intake-form" method="post" action="{{ url_for('vacature_alert_aanmelden') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-row">
+          <div class="field">
+            <label for="a-email">E-mailadres</label>
+            <input id="a-email" name="email" type="email" required>
+          </div>
+          <div class="field">
+            <label for="a-regio">Regio <span class="optional">(optioneel)</span></label>
+            <input id="a-regio" name="regio" type="text" placeholder="Bijv. Utrecht">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="a-sector">Sector <span class="optional">(optioneel)</span></label>
+            <select id="a-sector" name="sector">
+              <option value="">Alle sectoren</option>
+              {% for s in sectoren.values() %}<option value="{{ s.naam }}">{{ s.naam }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="a-functie">Functie <span class="optional">(optioneel)</span></label>
+            <select id="a-functie" name="functie">
+              <option value="">Alle functies</option>
+              {% for f in alle_functies %}<option value="{{ f }}">{{ f }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-blue">Alert instellen</button>
+      </form>
+    </div>
+  </section>
+
   <section class="final-cta">
     <div class="wrap final-cta-inner">
       <h2>Zelf een opdracht uit te zetten?</h2>
       <div class="final-cta-ctas">
-        <a href="{{ url_for('index') }}#bedrijven" class="btn" style="background:#fff;color:var(--blue-deep);">Plaats een aanvraag</a>
+        <a href="{{ url_for('voor_bedrijven') }}" class="btn" style="background:#fff;color:var(--blue-deep);">Plaats een aanvraag</a>
       </div>
     </div>
   </section>

@@ -31,8 +31,8 @@
           {% endfor %}
         </div>
       </div>
-      <a href="{{ url_for('index') }}#professionals">Voor professionals</a>
-      <a href="{{ url_for('index') }}#bedrijven">Voor bedrijven</a>
+      <a href="{{ url_for('voor_professionals') }}">Voor professionals</a>
+      <a href="{{ url_for('voor_bedrijven') }}">Voor bedrijven</a>
       <a href="{{ url_for('over_naaf') }}">Over NAAF</a>
       <a href="{{ url_for('contact_pagina') }}">Contact</a>
       <div class="nav-mobile-extra">
@@ -43,7 +43,7 @@
           <a href="{{ url_for('professional_dashboard') }}" class="btn btn-blue">Mijn profiel</a>
           <a href="{{ url_for('admin_logout') }}" class="nav-mobile-sub">Uitloggen</a>
         {% else %}
-          <a href="{{ url_for('index') }}#bedrijven" class="btn btn-blue">Plaats een aanvraag</a>
+          <a href="{{ url_for('voor_bedrijven') }}" class="btn btn-blue">Plaats een aanvraag</a>
           <a href="{{ url_for('admin_login') }}" class="nav-mobile-sub">Inloggen</a>
         {% endif %}
       </div>
@@ -61,7 +61,7 @@
         <a href="{{ url_for('admin_logout') }}" class="subtle-link">Uitloggen</a>
       {% else %}
         <a href="{{ url_for('admin_login') }}" class="subtle-link">Inloggen</a>
-        <a href="{{ url_for('index') }}#bedrijven" class="btn btn-blue">Plaats een aanvraag</a>
+        <a href="{{ url_for('voor_bedrijven') }}" class="btn btn-blue">Plaats een aanvraag</a>
       {% endif %}
     </div>
     <button class="menu-toggle" type="button" aria-label="Menu openen" aria-expanded="false" aria-controls="site-nav">
@@ -108,7 +108,7 @@
       <div class="footer-col">
         <h4>Voor bedrijven</h4>
         <ul>
-          <li><a href="{{ url_for('index') }}#bedrijven">Plaats een aanvraag</a></li>
+          <li><a href="{{ url_for('voor_bedrijven') }}">Plaats een aanvraag</a></li>
           <li><a href="{{ url_for('index') }}#hoe-het-werkt">Hoe het werkt</a></li>
           <li><a href="{{ url_for('index') }}#faq">Tarieven &amp; voorwaarden</a></li>
         </ul>
@@ -117,7 +117,7 @@
         <h4>Voor professionals</h4>
         <ul>
           <li><a href="{{ url_for('opdrachten_lijst') }}">Bekijk opdrachten</a></li>
-          <li><a href="{{ url_for('index') }}#professionals">Meld je aan</a></li>
+          <li><a href="{{ url_for('voor_professionals') }}">Meld je aan</a></li>
           <li><a href="{{ url_for('index') }}#faq">Veelgestelde vragen</a></li>
         </ul>
       </div>
@@ -126,6 +126,7 @@
         <ul>
           <li><a href="mailto:{{ contact_email }}">{{ contact_email }}</a></li>
           {% if contact_telefoon %}<li><a href="tel:{{ contact_telefoon_href }}">{{ contact_telefoon }}</a></li>{% endif %}
+          <li><a href="{{ url_for('privacy') }}">Privacyverklaring</a></li>
         </ul>
       </div>
     </div>

@@ -37,12 +37,16 @@
           <span>Verwijder ook alle {{ professionals|length }} aangemelde professionals, inclusief hun cv's</span>
         </label>
         {% endif %}
+        <label class="functie-option" style="display:flex; gap:10px; align-items:center; margin-bottom:16px;">
+          <input type="checkbox" name="voorbeelden" value="ja" style="width:auto;">
+          <span>Zet daarna 6 technische voorbeeldopdrachten klaar (staan als "Voorbeeldopdracht" op de site)</span>
+        </label>
         <div class="field">
           <label for="bevestiging">Typ VERWIJDER om te bevestigen</label>
           <input id="bevestiging" name="bevestiging" type="text" autocomplete="off">
         </div>
-        <p class="form-note">Daarna worden technische voorbeeldopdrachten klaargezet, als er nog geen technische opdrachten zijn.</p>
-        <button type="submit" class="btn btn-blue">Opruimen en voorbeeldopdrachten klaarzetten</button>
+        <p class="form-note">Zonder voorbeeldopdrachten blijft de site leeg tot je zelf een opdracht plaatst. Dan toont de homepage een open inschrijving en vacature-alert.</p>
+        <button type="submit" class="btn btn-blue">Opruimen</button>
       </form>
     </div>
   </section>

@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Voor professionals | Naaf{% endblock %}
+{% block content %}
+
+  <section class="dual" style="padding:0;">
+    <div class="dual-grid dual-single">
+
+      <!-- PROFESSIONALS -->
+      <div class="dual-panel pros" id="professionals">
+        <span class="dual-kicker">Voor professionals</span>
+        <h3>Interessante opdrachten, zonder eindeloos schakelen.</h3>
+        <p class="intro">Je wilt werken aan opdrachten die passen bij je vakgebied en ambities, niet aan de zoveelste mismatch via een bureau.</p>
+        <ul class="dual-list">
+          <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Opdrachten die aansluiten op jouw skills en ambities</li>
+          <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Rechtstreeks contact met de opdrachtgever, geen ruis</li>
+          <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Eerlijke tarieven en heldere voorwaarden, vooraf</li>
+          <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Jij bepaalt welke opdrachten bij je passen</li>
+        </ul>
+
+        {% with messages = get_flashed_messages(with_categories=true, category_filter=['professional-success','professional-error']) %}
+          {% for category, message in messages %}
+            <div class="flash {{ 'success' if category == 'professional-success' else 'error' }}">{{ message }}</div>
+          {% endfor %}
+        {% endwith %}
+
+        <form class="intake-form" method="post" action="{{ url_for('contact_professional') }}#professionals" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="form-row">
+            <div class="field">
+              <label for="p-naam">Volledige naam</label>
+              <input id="p-naam" name="naam" type="text" required>
+            </div>
+            <div class="field">
+              <label for="p-email">E-mailadres</label>
+              <input id="p-email" name="email" type="email" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="p-telefoon">Telefoonnummer</label>
+              <input id="p-telefoon" name="telefoon" type="tel" required>
+            </div>
+            <div class="field">
+              <label for="p-woonplaats">Regio of woonplaats</label>
+              <input id="p-woonplaats" name="woonplaats" type="text" placeholder="Bijv. Utrecht" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="p-vakgebied">Functie of vakgebied</label>
+              <select id="p-vakgebied" name="vakgebied" required>
+                <option value="" disabled selected>Kies je specialisatie</option>
+                {% for v in pro_vakgebieden %}<option value="{{ v }}">{{ v }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label for="p-beschikbaarheid">Beschikbaar vanaf <span class="optional">(optioneel)</span></label>
+              <input id="p-beschikbaarheid" name="beschikbaarheid" type="date">
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Wat voor werk zoek je?</label>
+            <div class="form-row" style="margin-top:6px;">
+              <label class="functie-option" style="border:1.5px solid var(--line); border-radius:var(--radius-s); padding:10px 14px;">
+                <input type="radio" name="voorkeur" value="zzp" style="width:auto;"> <span>Alleen zzp-opdrachten</span>
+              </label>
+              <label class="functie-option" style="border:1.5px solid var(--line); border-radius:var(--radius-s); padding:10px 14px;">
+                <input type="radio" name="voorkeur" value="detachering" style="width:auto;"> <span>Alleen detachering</span>
+              </label>
+              <label class="functie-option" style="border:1.5px solid var(--line); border-radius:var(--radius-s); padding:10px 14px;">
+                <input type="radio" name="voorkeur" value="beide" checked style="width:auto;"> <span>Beide, maakt niet uit</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="p-cv">CV uploaden</label>
+            <input id="p-cv" name="cv" type="file" accept=".pdf,.doc,.docx" required>
+            <p class="form-note" style="margin:2px 0 0;">PDF, DOC of DOCX, max. 8 MB.</p>
+          </div>
+
+          <details class="form-more" style="margin:0 0 20px; border:1.5px solid var(--line); border-radius:var(--radius-s); padding:12px 14px;">
+            <summary style="cursor:pointer; font-weight:600;">Meer over jezelf vertellen <span class="optional">(optioneel, kan ook later)</span></summary>
+
+            <div class="form-row" style="margin-top:16px;">
+              <div class="field">
+                <label for="p-linkedin">LinkedIn <span class="optional">(optioneel)</span></label>
+                <input id="p-linkedin" name="linkedin" type="url" placeholder="https://www.linkedin.com/in/naam">
+              </div>
+              <div class="field">
+                <label for="p-ervaring">Jaren ervaring <span class="optional">(optioneel)</span></label>
+                <input id="p-ervaring" name="ervaring" type="text" placeholder="Bijv. 5 jaar">
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="p-tags-field">Vaardigheden &amp; certificaten <span class="optional">(optioneel)</span></label>
+              <p class="form-note" style="margin:0 0 8px;">Typ een vaardigheid of certificaat en druk op Enter of komma. Bijv. VCA, NEN 3140, PLC, AutoCAD.</p>
+              <div class="tag-input-box" id="p-tags-box">
+                <input type="text" class="tag-input-field" id="p-tags-field" placeholder="Typ en druk op Enter...">
+              </div>
+              <input type="hidden" name="tags" id="p-tags-hidden">
+            </div>
+
+            <div class="field">
+              <label for="p-toelichting">Vertel kort iets over jezelf <span class="optional">(optioneel)</span></label>
+              <textarea id="p-toelichting" name="toelichting" placeholder="Ervaring, type opdrachten waar je naar op zoek bent, etc."></textarea>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="p-wachtwoord">Wachtwoord <span class="optional">(optioneel, om later in te loggen)</span></label>
+                <input id="p-wachtwoord" name="wachtwoord" type="password" minlength="8">
+                <p class="form-note" style="margin:2px 0 0;">Minimaal 8 tekens. Zonder wachtwoord ben je ook gewoon aangemeld.</p>
+              </div>
+              <div class="field">
+                <label for="p-wachtwoord-bevestig">Wachtwoord bevestigen</label>
+                <input id="p-wachtwoord-bevestig" name="wachtwoord_bevestig" type="password" minlength="8">
+              </div>
+            </div>
+          </details>
+
+          <button type="submit" class="btn btn-amber">Meld je aan als professional</button>
+          <p class="form-note">Liever direct mailen? Stuur je gegevens naar <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>. Al aangemeld? <a href="{{ url_for('admin_login') }}">Log hier in</a>.</p>
+        </form>
+      </div>
+
+    </div>
+  </section>
+
+{% endblock %}

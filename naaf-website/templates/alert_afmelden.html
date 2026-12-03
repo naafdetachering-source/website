@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Vacature-alert afmelden | Naaf{% endblock %}
+{% block content %}
+  <section style="padding-top:64px;">
+    <div class="wrap" style="max-width:640px;">
+      {% if klaar %}
+        <div class="section-head"><h2>Je bent afgemeld</h2><p>Je ontvangt geen mails meer voor deze vacature-alert.</p></div>
+        <a href="{{ url_for('opdrachten_lijst') }}" class="btn btn-blue">Bekijk opdrachten</a>
+      {% elif alert %}
+        <div class="section-head"><h2>Vacature-alert afmelden</h2><p>Weet je zeker dat je de alert voor {{ alert.email }} wilt stoppen?</p></div>
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-blue">Ja, afmelden</button>
+        </form>
+      {% else %}
+        <div class="section-head"><h2>Link niet gevonden</h2><p>Deze alert bestaat niet meer of de link klopt niet.</p></div>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

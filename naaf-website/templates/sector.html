@@ -9,7 +9,7 @@
       <p class="lead">{{ sector.intro }}</p>
       <div class="hero-ctas">
         <div><a href="{{ url_for('opdrachten_lijst', sector=sector.naam) }}" class="btn btn-blue">Bekijk opdrachten</a></div>
-        <div><a href="{{ url_for('index') }}#bedrijven" class="btn btn-ghost-light">Ik zoek een professional</a></div>
+        <div><a href="{{ url_for('voor_bedrijven') }}" class="btn btn-ghost-light">Ik zoek een professional</a></div>
       </div>
     </div>
   </section>
@@ -46,8 +46,8 @@
     <div class="wrap final-cta-inner">
       <h2>Werk je in deze sector, of zoek je iemand?</h2>
       <div class="final-cta-ctas">
-        <a href="{{ url_for('index') }}#professionals" class="btn" style="background:#fff;color:var(--blue-deep);">Meld je aan als professional</a>
-        <a href="{{ url_for('index') }}#bedrijven" class="btn btn-ghost-light">Plaats een aanvraag</a>
+        <a href="{{ url_for('voor_professionals') }}" class="btn" style="background:#fff;color:var(--blue-deep);">Meld je aan als professional</a>
+        <a href="{{ url_for('voor_bedrijven') }}" class="btn btn-ghost-light">Plaats een aanvraag</a>
       </div>
     </div>
   </section>

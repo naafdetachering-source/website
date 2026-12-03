@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Voor bedrijven | Naaf{% endblock %}
+{% block content %}
+
+  <section class="dual" style="padding:0;">
+    <div class="dual-grid dual-single">
+
+      <!-- BEDRIJVEN -->
+      <div class="dual-panel companies" id="bedrijven">
+        <span class="dual-kicker">Voor bedrijven</span>
+        <h3>Snel de juiste technische professional, zonder gedoe.</h3>
+        <p class="intro">Je hebt geen tijd voor stapels cv's of weken durende procedures. Wij zorgen dat je snel met de juiste persoon aan tafel zit.</p>
+        <ul class="dual-list">
+          <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Een voorstel zodra we een echte match hebben gevonden</li>
+          <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Elke professional gescreend op vakkennis én werkhouding</li>
+          <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Flexibel inzetbaar, van een korte klus tot langlopend werk</li>
+          <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Eén aanspreekpunt en heldere afspraken, geen kleine lettertjes</li>
+        </ul>
+
+        {% with messages = get_flashed_messages(with_categories=true, category_filter=['bedrijf-success','bedrijf-error']) %}
+          {% for category, message in messages %}
+            <div class="flash {{ 'success' if category == 'bedrijf-success' else 'error' }}">{{ message }}</div>
+          {% endfor %}
+        {% endwith %}
+
+        <form class="intake-form" method="post" action="{{ url_for('contact_bedrijf') }}#bedrijven">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="form-row">
+            <div class="field">
+              <label for="b-bedrijfsnaam">Bedrijfsnaam</label>
+              <input id="b-bedrijfsnaam" name="bedrijfsnaam" type="text" required>
+            </div>
+            <div class="field">
+              <label for="b-contactpersoon">Contactpersoon</label>
+              <input id="b-contactpersoon" name="contactpersoon" type="text" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="b-email">E-mailadres</label>
+              <input id="b-email" name="email" type="email" required>
+            </div>
+            <div class="field">
+              <label for="b-telefoon">Telefoonnummer <span class="optional">(optioneel)</span></label>
+              <input id="b-telefoon" name="telefoon" type="tel">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="b-functie">Welke technische professional zoek je?</label>
+            <input id="b-functie" name="functie" type="text" placeholder="Bijv. werkvoorbereider elektrotechniek of onderhoudsmonteur" required>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="b-startdatum">Gewenste startdatum <span class="optional">(optioneel)</span></label>
+              <input id="b-startdatum" name="startdatum" type="date">
+            </div>
+            <div class="field">
+              <label for="b-duur">Verwachte duur <span class="optional">(optioneel)</span></label>
+              <input id="b-duur" name="duur" type="text" placeholder="Bijv. 3 maanden, structureel">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="b-toelichting">Toelichting op de opdracht <span class="optional">(optioneel)</span></label>
+            <textarea id="b-toelichting" name="toelichting" placeholder="Vertel kort iets over het project, het team en de gewenste ervaring."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-blue">Verstuur je aanvraag</button>
+          <p class="form-note">Liever direct mailen? Stuur je aanvraag naar <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.</p>
+        </form>
+      </div>
+
+    </div>
+  </section>
+
+{% endblock %}

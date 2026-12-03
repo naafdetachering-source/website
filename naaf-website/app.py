@@ -50,6 +50,7 @@ CONTACT_EMAIL = os.environ.get("MAIL_TO", "hallo@naafdetachering.nl")
 # Echte bedrijfsgegevens voor in de footer. Staan ze niet ingesteld, dan worden ze niet getoond.
 KVK_NUMMER = os.environ.get("KVK_NUMMER", "").strip()
 CONTACT_TELEFOON = os.environ.get("CONTACT_TELEFOON", "").strip()
+SITE_URL = os.environ.get("SITE_URL", "https://naafdetachering.nl").rstrip("/")
 VESTIGINGSPLAATS = os.environ.get("VESTIGINGSPLAATS", "").strip()
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin")
@@ -261,6 +262,19 @@ def init_db():
 
         db.execute("ALTER TABLE opdrachten ADD COLUMN IF NOT EXISTS notities TEXT")
         db.execute("ALTER TABLE opdrachten ADD COLUMN IF NOT EXISTS sollicitatie_deadline TEXT")
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS vacature_alerts (
+                id SERIAL PRIMARY KEY,
+                aangemaakt_op TEXT NOT NULL,
+                email TEXT NOT NULL,
+                sector TEXT NOT NULL DEFAULT '',
+                functie TEXT NOT NULL DEFAULT '',
+                regio TEXT NOT NULL DEFAULT '',
+                token TEXT NOT NULL
+            )
+            """
+        )
         for kolom in ("sector", "contractvorm", "ervaringsniveau", "werkvorm", "ploegendienst", "werktijden"):
             db.execute(f"ALTER TABLE opdrachten ADD COLUMN IF NOT EXISTS {kolom} TEXT")
         for kolom in ("tarief_uur", "salaris_max", "uren_min"):
@@ -758,11 +772,11 @@ def contact_bedrijf():
 
     if not all([bedrijfsnaam, contactpersoon, email, functie]):
         flash("Vul in elk geval bedrijfsnaam, contactpersoon, e-mail en de gezochte rol in.", "bedrijf-error")
-        return redirect(url_for("index") + "#bedrijven")
+        return redirect(url_for("voor_bedrijven") + "#bedrijven")
 
     if not is_valid_email(email):
         flash("Dat e-mailadres lijkt niet te kloppen. Controleer het en probeer opnieuw.", "bedrijf-error")
-        return redirect(url_for("index") + "#bedrijven")
+        return redirect(url_for("voor_bedrijven") + "#bedrijven")
 
     db = get_db()
     db.execute(
@@ -809,7 +823,7 @@ def contact_bedrijf():
     send_email("We hebben je aanvraag ontvangen | Naaf", confirmation_body, email)
 
     flash("Bedankt! We hebben je aanvraag ontvangen en nemen persoonlijk contact met je op.", "bedrijf-success")
-    return redirect(url_for("index") + "#bedrijven")
+    return redirect(url_for("voor_bedrijven") + "#bedrijven")
 
 
 @app.route("/contact/professional", methods=["POST"])
@@ -842,26 +856,30 @@ def contact_professional():
     if not email or not is_valid_email(email):
         fouten.append("een geldig e-mailadres")
     if not vakgebied:
-        fouten.append("vakgebied")
+        fouten.append("functie of vakgebied")
+    if not telefoon:
+        fouten.append("telefoonnummer")
+    if not woonplaats:
+        fouten.append("regio of woonplaats")
     if not cv_bestand or cv_bestand.filename == "":
         fouten.append("een cv")
     elif not allowed_cv_file(cv_bestand.filename):
         flash("Upload je cv als PDF, DOC of DOCX.", "professional-error")
-        return redirect(url_for("index") + "#professionals")
+        return redirect(url_for("voor_professionals") + "#professionals")
 
     if foto_bestand and foto_bestand.filename and not allowed_image_file(foto_bestand.filename):
         flash("Upload je profielfoto als JPG, PNG of WEBP.", "professional-error")
-        return redirect(url_for("index") + "#professionals")
+        return redirect(url_for("voor_professionals") + "#professionals")
 
-    if len(wachtwoord) < 8:
-        fouten.append("een wachtwoord van minimaal 8 tekens")
-    elif wachtwoord != wachtwoord_bevestig:
+    if wachtwoord and len(wachtwoord) < 8:
+        fouten.append("een wachtwoord van minimaal 8 tekens (of laat het leeg)")
+    elif wachtwoord and wachtwoord != wachtwoord_bevestig:
         flash("De wachtwoorden komen niet overeen. Probeer het opnieuw.", "professional-error")
-        return redirect(url_for("index") + "#professionals")
+        return redirect(url_for("voor_professionals") + "#professionals")
 
     if fouten:
         flash(f"Vul in elk geval het volgende in: {', '.join(fouten)}.", "professional-error")
-        return redirect(url_for("index") + "#professionals")
+        return redirect(url_for("voor_professionals") + "#professionals")
 
     db = get_db()
     bestaand = db.execute(
@@ -901,7 +919,7 @@ def contact_professional():
             naam, email, telefoon, linkedin, woonplaats, vakgebied, ervaring,
             beschikbaarheid, toelichting, voorkeur, json.dumps(tags),
             cv_opgeslagen_naam, cv_originele_naam, foto_opgeslagen_naam, foto_originele_naam,
-            generate_password_hash(wachtwoord),
+            generate_password_hash(wachtwoord) if wachtwoord else None,
         ),
     )
     db.commit()
@@ -936,7 +954,99 @@ def contact_professional():
     send_email("We hebben je aanmelding ontvangen | Naaf", confirmation_body, email)
 
     flash("Bedankt voor je aanmelding! We nemen persoonlijk contact met je op zodra er een passende opdracht is.", "professional-success")
-    return redirect(url_for("index") + "#professionals")
+    return redirect(url_for("voor_professionals") + "#professionals")
+
+
+@app.route("/voor-professionals")
+def voor_professionals():
+    return render_template("voor_professionals.html", contact_email=CONTACT_EMAIL)
+
+
+@app.route("/voor-bedrijven")
+def voor_bedrijven():
+    return render_template("voor_bedrijven.html", contact_email=CONTACT_EMAIL)
+
+
+@app.route("/privacy")
+def privacy():
+    return render_template("privacy.html", contact_email=CONTACT_EMAIL)
+
+
+def stuur_vacature_alerts(opdracht_id, titel, sector, functie, locatie, samenvatting):
+    """Mailt abonnees wiens voorkeuren bij een nieuwe opdracht passen. Faalt nooit hard."""
+    try:
+        db = get_db()
+        rijen = db.execute(
+            "SELECT email, token, regio FROM vacature_alerts "
+            "WHERE (sector = '' OR sector = %s) AND (functie = '' OR functie = %s)",
+            (sector or "", functie or ""),
+        ).fetchall()
+        verstuurd = 0
+        for r in rijen:
+            if r["regio"] and r["regio"].lower() not in (locatie or "").lower():
+                continue
+            body = (
+                "Hoi,\n\nEr staat een nieuwe opdracht op naafdetachering.nl die bij je alert past:\n\n"
+                f"{titel}\n{locatie or ''}\n{samenvatting}\n\n"
+                f"Bekijk de opdracht: {SITE_URL}/opdrachten/{opdracht_id}\n\n"
+                f"Geen alerts meer ontvangen? Meld je hier af: {SITE_URL}/vacature-alert/afmelden/{r['token']}\n\n"
+                "Met vriendelijke groet,\nTeam Naaf"
+            )
+            if send_email(f"Nieuwe opdracht: {titel} | Naaf", body, r["email"]):
+                verstuurd += 1
+            if verstuurd >= 200:
+                break
+        return verstuurd
+    except Exception:  # noqa: BLE001
+        app.logger.exception("Vacature-alerts versturen mislukt")
+        return 0
+
+
+@app.route("/vacature-alert", methods=["POST"])
+def vacature_alert_aanmelden():
+    email = request.form.get("email", "").strip()
+    sector = request.form.get("sector", "").strip()
+    functie = request.form.get("functie", "").strip()
+    regio = request.form.get("regio", "").strip()[:80]
+    terug = url_for("opdrachten_lijst") + "#vacature-alert"
+    if not is_valid_email(email):
+        flash("Dat e-mailadres lijkt niet te kloppen.", "alert-error")
+        return redirect(terug)
+    if sector not in SECTOR_NAMEN:
+        sector = ""
+    if functie not in FUNCTIES:
+        functie = ""
+    db = get_db()
+    bestaat = db.execute(
+        "SELECT id FROM vacature_alerts WHERE lower(email) = lower(%s) AND sector = %s AND functie = %s AND lower(regio) = lower(%s)",
+        (email, sector, functie, regio),
+    ).fetchone()
+    if not bestaat:
+        token = secrets.token_urlsafe(24)
+        db.execute(
+            "INSERT INTO vacature_alerts (aangemaakt_op, email, sector, functie, regio, token) VALUES (%s, %s, %s, %s, %s, %s)",
+            (datetime.now(timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds"), email, sector, functie, regio, token),
+        )
+        db.commit()
+        send_email(
+            "Je vacature-alert bij Naaf",
+            "Hoi,\n\nJe vacature-alert staat aan. Zodra er een nieuwe opdracht is die bij je voorkeuren past, krijg je een mail.\n\n"
+            f"Afmelden kan altijd: {SITE_URL}/vacature-alert/afmelden/{token}\n\nMet vriendelijke groet,\nTeam Naaf",
+            email,
+        )
+    flash("Gelukt! Je vacature-alert staat aan. Check je mail voor de bevestiging.", "alert-success")
+    return redirect(terug)
+
+
+@app.route("/vacature-alert/afmelden/<token>", methods=["GET", "POST"])
+def vacature_alert_afmelden(token):
+    db = get_db()
+    alert = db.execute("SELECT id, email FROM vacature_alerts WHERE token = %s", (token,)).fetchone()
+    if request.method == "POST" and alert:
+        db.execute("DELETE FROM vacature_alerts WHERE id = %s", (alert["id"],))
+        db.commit()
+        return render_template("alert_afmelden.html", klaar=True, alert=None)
+    return render_template("alert_afmelden.html", klaar=False, alert=alert)
 
 
 @app.route("/specialisaties/<slug>")
@@ -1343,7 +1453,7 @@ def admin_opdracht_nieuw():
             return redirect(url_for("admin_opdracht_nieuw"))
 
         db = get_db()
-        db.execute(
+        nieuwe = db.execute(
             """
             INSERT INTO opdrachten
                 (aangemaakt_op, titel, functiegebied, locatie, uren, tarief_indicatie,
@@ -1353,6 +1463,7 @@ def admin_opdracht_nieuw():
                  tarief_uur, salaris_max, uren_min)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, TRUE, %s, %s,
                     %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            RETURNING id
             """,
             (
                 datetime.now(timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds"),
@@ -1363,7 +1474,14 @@ def admin_opdracht_nieuw():
             ),
         )
         db.commit()
-        flash(f"Opdracht '{titel}' is geplaatst.", "admin-success")
+        verstuurd = stuur_vacature_alerts(
+            nieuwe.fetchone()["id"], titel, extra["sector"], functiegebied, locatie, samenvatting
+        )
+        flash(
+            f"Opdracht '{titel}' is geplaatst."
+            + (f" Vacature-alert verstuurd naar {verstuurd} geabonneerde(n)." if verstuurd else ""),
+            "admin-success",
+        )
         return redirect(url_for("admin_dashboard"))
 
     return render_template("admin_opdracht_form.html", functies=FUNCTIES, voorinvulling=None, opdracht=None, modus="nieuw")
@@ -1522,9 +1640,14 @@ def admin_ict_opruimen():
         heeft_technisch = db.execute(
             "SELECT COUNT(*) AS n FROM opdrachten WHERE functiegebied = ANY(%s)", (FUNCTIES,)
         ).fetchone()["n"]
-        if heeft_technisch == 0:
+        voorbeelden = request.form.get("voorbeelden") == "ja" and heeft_technisch == 0
+        if voorbeelden:
             seed_dummy_opdrachten(forceer=True)
-        flash(f"Opgeruimd: {len(ids)} oude opdracht(en) verwijderd. Technische voorbeeldopdrachten staan klaar.", "admin-success")
+        flash(
+            f"Opgeruimd: {len(ids)} oude opdracht(en) verwijderd."
+            + (" Technische voorbeeldopdrachten staan klaar." if voorbeelden else ""),
+            "admin-success",
+        )
         return redirect(url_for("admin_dashboard"))
 
     return render_template("admin_ict_opruimen.html", oud=oud, professionals=professionals)
@@ -2055,10 +2178,12 @@ def bad_request(error):
 
 if __name__ == "__main__":
     init_db()
-    seed_dummy_opdrachten()
+    if os.environ.get("SEED_VOORBEELDEN") == "1":
+        seed_dummy_opdrachten()
     debug = os.environ.get("FLASK_DEBUG", "1") == "1"
     app.run(debug=debug, host="127.0.0.1", port=int(os.environ.get("PORT", 5000)))
 else:
     # Ensure the tables exist when run under a WSGI server (e.g. gunicorn) too.
     init_db()
-    seed_dummy_opdrachten()
+    if os.environ.get("SEED_VOORBEELDEN") == "1":
+        seed_dummy_opdrachten()
