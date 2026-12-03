@@ -1118,3 +1118,20 @@ section{padding:64px 0;}
 .resultaat-balk{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0 0 20px;font-size:0.92rem;color:var(--ink-soft);}
 .resultaat-balk a{margin-left:14px;text-decoration:none;color:var(--ink-soft);}
 .resultaat-balk a:hover,.resultaat-balk a.sorteer-actief{color:var(--ink);font-weight:600;}
+
+
+/* ---------- Hero met beeldvullende foto ---------- */
+.hero.hero-has-media{position:relative;}
+.hero-media{position:absolute;top:0;right:0;bottom:0;width:48%;z-index:0;}
+.hero-media img{width:100%;height:100%;object-fit:cover;object-position:55% 50%;display:block;border-radius:0;}
+.hero-media::after{content:"";position:absolute;inset:0;background:linear-gradient(to right,#12151D 0%,rgba(18,21,29,0.82) 14%,rgba(18,21,29,0.25) 45%,rgba(18,21,29,0) 70%);}
+.hero-has-media .hero-inner{position:relative;z-index:1;grid-template-columns:minmax(0,1fr);min-height:500px;align-content:center;}
+.hero-has-media .hero-inner > div{max-width:min(620px,50%);}
+@media (max-width: 960px){
+  .hero.hero-has-media{display:flex;flex-direction:column;}
+  .hero-media{position:relative;order:2;width:100%;height:300px;}
+  .hero-media::after{background:linear-gradient(to bottom,#12151D 0%,rgba(18,21,29,0.55) 35%,rgba(18,21,29,0) 75%);}
+  .hero-has-media .hero-inner{min-height:0;width:100%;box-sizing:border-box;padding:44px 24px 28px;}
+  .hero-media img{object-position:60% 22%;}
+  .hero-has-media .hero-inner > div{max-width:none;}
+}

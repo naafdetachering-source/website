@@ -1,5 +1,5 @@
 """
-NAAF — Flask-backend voor de website.
+naaf — Flask-backend voor de website.
 
 Verantwoordelijk voor:
 - De homepage tonen (templates/index.html)
@@ -66,13 +66,13 @@ EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MAX_FUNCTIES = 3
 SOLLICITATIE_STATUSSEN = ["in behandeling", "gaat door", "afgewezen"]
 
-# De twee specialisaties van NAAF. De functielijst hieronder wordt gebruikt voor
+# De twee specialisaties van naaf. De functielijst hieronder wordt gebruikt voor
 # sollicitaties (max 3 functies) en om een opdracht een functiegebied en sector te geven.
 SECTOREN = {
     "installatie-elektrotechniek": {
         "naam": "Installatie- en elektrotechniek",
         "kort": "Technisch personeel voor ontwerp, voorbereiding, uitvoering en service van installaties.",
-        "intro": "Van werkvoorbereiding en calculatie tot montage en service: NAAF zoekt technische professionals voor installatiebedrijven, adviesbureaus en bouwgerelateerde organisaties.",
+        "intro": "Van werkvoorbereiding en calculatie tot montage en service: naaf zoekt technische professionals voor installatiebedrijven, adviesbureaus en bouwgerelateerde organisaties.",
         "functies": [
             "Werkvoorbereider", "Calculator", "Technisch tekenaar", "Serviceplanner",
             "Elektromonteur", "Installatiemonteur", "Servicemonteur", "Electrical engineer",
@@ -82,7 +82,7 @@ SECTOREN = {
     "industrie-onderhoud": {
         "naam": "Industrie en onderhoud",
         "kort": "Technisch personeel voor productie, onderhoud en storingen in de procesindustrie en maakindustrie.",
-        "intro": "Van onderhoud en storingsherstel tot proces en engineering: NAAF zoekt technische professionals voor de procesindustrie, de maakindustrie en technische diensten.",
+        "intro": "Van onderhoud en storingsherstel tot proces en engineering: naaf zoekt technische professionals voor de procesindustrie, de maakindustrie en technische diensten.",
         "functies": [
             "Onderhoudsmonteur", "Procesoperator A", "Procesoperator B", "Procesoperator C",
             "Maintenance planner", "Maintenance engineer", "Medewerker technische dienst",
@@ -820,9 +820,9 @@ def contact_bedrijf():
         "wat je hebt ingevuld en nemen persoonlijk contact met je op zodra "
         "we een passende professional voor je hebben gevonden.\n\n"
         "Heb je in de tussentijd een vraag? Antwoord gerust op deze e-mail.\n\n"
-        "Met vriendelijke groet,\nTeam NAAF"
+        "Met vriendelijke groet,\nTeam naaf"
     )
-    send_email("We hebben je aanvraag ontvangen | NAAF", confirmation_body, email)
+    send_email("We hebben je aanvraag ontvangen | naaf", confirmation_body, email)
 
     flash("Bedankt! We hebben je aanvraag ontvangen en nemen persoonlijk contact met je op.", "bedrijf-success")
     return redirect(url_for("voor_bedrijven") + "#bedrijven")
@@ -948,12 +948,12 @@ def contact_professional():
 
     confirmation_body = (
         f"Hoi {naam},\n\n"
-        "Bedankt voor je aanmelding bij NAAF. We hebben je gegevens ontvangen "
+        "Bedankt voor je aanmelding bij naaf. We hebben je gegevens ontvangen "
         "en nemen persoonlijk contact met je op zodra er een opdracht is die "
         "bij je past.\n\n"
-        "Met vriendelijke groet,\nTeam NAAF"
+        "Met vriendelijke groet,\nTeam naaf"
     )
-    send_email("We hebben je aanmelding ontvangen | NAAF", confirmation_body, email)
+    send_email("We hebben je aanmelding ontvangen | naaf", confirmation_body, email)
 
     flash("Bedankt voor je aanmelding! We nemen persoonlijk contact met je op zodra er een passende opdracht is.", "professional-success")
     return redirect(url_for("voor_professionals") + "#professionals")
@@ -992,9 +992,9 @@ def stuur_vacature_alerts(opdracht_id, titel, sector, functie, locatie, samenvat
                 f"{titel}\n{locatie or ''}\n{samenvatting}\n\n"
                 f"Bekijk de opdracht: {SITE_URL}/opdrachten/{opdracht_id}\n\n"
                 f"Geen alerts meer ontvangen? Meld je hier af: {SITE_URL}/vacature-alert/afmelden/{r['token']}\n\n"
-                "Met vriendelijke groet,\nTeam NAAF"
+                "Met vriendelijke groet,\nTeam naaf"
             )
-            if send_email(f"Nieuwe opdracht: {titel} | NAAF", body, r["email"]):
+            if send_email(f"Nieuwe opdracht: {titel} | naaf", body, r["email"]):
                 verstuurd += 1
             if verstuurd >= 200:
                 break
@@ -1031,9 +1031,9 @@ def vacature_alert_aanmelden():
         )
         db.commit()
         send_email(
-            "Je vacature-alert bij NAAF",
+            "Je vacature-alert bij naaf",
             "Hoi,\n\nJe vacature-alert staat aan. Zodra er een nieuwe opdracht is die bij je voorkeuren past, krijg je een mail.\n\n"
-            f"Afmelden kan altijd: {SITE_URL}/vacature-alert/afmelden/{token}\n\nMet vriendelijke groet,\nTeam NAAF",
+            f"Afmelden kan altijd: {SITE_URL}/vacature-alert/afmelden/{token}\n\nMet vriendelijke groet,\nTeam naaf",
             email,
         )
     flash("Gelukt! Je vacature-alert staat aan. Check je mail voor de bevestiging.", "alert-success")
@@ -1298,7 +1298,7 @@ def opdracht_solliciteren(opdracht_id):
             "in goede orde ontvangen en nemen persoonlijk contact met je op. Als we meer "
             "informatie nodig hebben over je ervaring of certificaten, vragen we je daar dan zelf naar.\n\n"
             f"Je kunt de status van je sollicitatie hier altijd terugvinden:\n{volg_url}\n\n"
-            "Met vriendelijke groet,\nTeam NAAF"
+            "Met vriendelijke groet,\nTeam naaf"
         ),
         email,
     )
