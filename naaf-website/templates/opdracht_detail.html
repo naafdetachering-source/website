@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ opdracht['titel'] }} | Naaf{% endblock %}
+{% block title %}{{ opdracht['titel'] }} | NAAF{% endblock %}
 {% block content %}
 
   <section style="padding-top:64px; padding-bottom:56px;">
@@ -70,7 +70,7 @@
     <div class="wrap" style="max-width:820px;">
       <div class="section-head">
         <h2>Solliciteer op deze opdracht</h2>
-        <p>Vul onderstaand formulier in. We nemen persoonlijk contact met je op zodra we je sollicitatie hebben bekeken.</p>
+        <p>Laat je gegevens en cv achter. Meer informatie over je ervaring en certificaten vragen we later, als dat nodig is.</p>
       </div>
 
       {% with messages = get_flashed_messages(with_categories=true, category_filter=['sollicitatie-success','sollicitatie-error']) %}
@@ -96,25 +96,12 @@
 
         <div class="form-row">
           <div class="field">
-            <label for="s-telefoon">Telefoon <span class="optional">(optioneel)</span></label>
-            <input id="s-telefoon" name="telefoon" type="tel">
+            <label for="s-telefoon">Telefoon</label>
+            <input id="s-telefoon" name="telefoon" type="tel" required>
           </div>
           <div class="field">
-            <label for="s-linkedin">LinkedIn <span class="optional">(optioneel)</span></label>
-            <input id="s-linkedin" name="linkedin" type="url" placeholder="https://www.linkedin.com/in/naam">
-          </div>
-        </div>
-
-        <div class="field">
-          <label>Functie(s)</label>
-          <p class="form-note" style="margin:0 0 8px;">Je kunt maximaal {{ max_functies }} functies selecteren.</p>
-          <div class="functie-list" data-max="{{ max_functies }}">
-            {% for functie in functies %}
-              <label class="functie-option">
-                <input type="checkbox" name="functies" value="{{ functie }}" class="functie-checkbox">
-                <span>{{ functie }}</span>
-              </label>
-            {% endfor %}
+            <label for="s-beschikbaarheid">Beschikbaar vanaf <span class="optional">(optioneel)</span></label>
+            <input id="s-beschikbaarheid" name="beschikbaarheid" type="text" placeholder="Bijv. per direct of 1 februari">
           </div>
         </div>
 
@@ -124,38 +111,59 @@
           <p class="form-note" style="margin:2px 0 0;">PDF, DOC of DOCX, max. 8 MB.</p>
         </div>
 
-        <div class="field">
-          <label for="s-motivatie">Motivatie</label>
-          <textarea id="s-motivatie" name="motivatie" required placeholder="Vertel waarom deze opdracht bij je past."></textarea>
-        </div>
+        <details class="form-more" style="margin:0 0 20px; border:1.5px solid var(--line); border-radius:var(--radius-s); padding:12px 14px;">
+          <summary style="cursor:pointer; font-weight:600;">Direct meer vertellen <span class="optional">(optioneel, versnelt de screening)</span></summary>
 
-        {% if eisen %}
-          <div class="field">
-            <label>Beantwoord de eisen</label>
-            <p class="form-note" style="margin:0 0 8px;">Licht per eis kort en concreet toe hoe je hieraan voldoet. Beschrijf waar, wanneer en in welke rol je deze ervaring hebt opgedaan, het liefst met een kort praktijkvoorbeeld.</p>
+          <div class="field" style="margin-top:16px;">
+            <label for="s-linkedin">LinkedIn <span class="optional">(optioneel)</span></label>
+            <input id="s-linkedin" name="linkedin" type="url" placeholder="https://www.linkedin.com/in/naam">
           </div>
-          {% for eis in eisen %}
-            <div class="field">
-              <label for="s-eis-{{ loop.index0 }}">Eis {{ loop.index }}: {{ eis }}</label>
-              <textarea id="s-eis-{{ loop.index0 }}" name="eis_{{ loop.index0 }}" required></textarea>
-            </div>
-          {% endfor %}
-        {% endif %}
 
-        {% if wensen %}
           <div class="field">
-            <label>Beantwoord de wensen <span class="optional">(optioneel)</span></label>
-            <p class="form-note" style="margin:0 0 8px;">Licht per wens kort en concreet toe hoe je hieraan voldoet.</p>
+            <label for="s-motivatie">Motivatie <span class="optional">(optioneel)</span></label>
+            <textarea id="s-motivatie" name="motivatie" placeholder="Vertel waarom deze opdracht bij je past."></textarea>
           </div>
-          {% for wens in wensen %}
-            <div class="field">
-              <label for="s-wens-{{ loop.index0 }}">Wens {{ loop.index }}: {{ wens }}</label>
-              <textarea id="s-wens-{{ loop.index0 }}" name="wens_{{ loop.index0 }}"></textarea>
-            </div>
-          {% endfor %}
-        {% endif %}
 
-        <button type="submit" class="btn btn-blue">Solliciteer</button>
+          <div class="field">
+            <label>Functie(s) <span class="optional">(optioneel)</span></label>
+            <p class="form-note" style="margin:0 0 8px;">Je kunt maximaal {{ max_functies }} functies selecteren.</p>
+            <div class="functie-list" data-max="{{ max_functies }}">
+              {% for functie in functies %}
+                <label class="functie-option">
+                  <input type="checkbox" name="functies" value="{{ functie }}" class="functie-checkbox">
+                  <span>{{ functie }}</span>
+                </label>
+              {% endfor %}
+            </div>
+          </div>
+
+          {% if eisen %}
+            <div class="field">
+              <label>Hoe voldoe je aan de eisen? <span class="optional">(optioneel)</span></label>
+              <p class="form-note" style="margin:0 0 8px;">Licht per eis kort toe waar, wanneer en in welke rol je deze ervaring hebt opgedaan. Laat je dit leeg, dan vragen we er later naar.</p>
+            </div>
+            {% for eis in eisen %}
+              <div class="field">
+                <label for="s-eis-{{ loop.index0 }}">Eis {{ loop.index }}: {{ eis }}</label>
+                <textarea id="s-eis-{{ loop.index0 }}" name="eis_{{ loop.index0 }}"></textarea>
+              </div>
+            {% endfor %}
+          {% endif %}
+
+          {% if wensen %}
+            <div class="field">
+              <label>Hoe voldoe je aan de wensen? <span class="optional">(optioneel)</span></label>
+            </div>
+            {% for wens in wensen %}
+              <div class="field">
+                <label for="s-wens-{{ loop.index0 }}">Wens {{ loop.index }}: {{ wens }}</label>
+                <textarea id="s-wens-{{ loop.index0 }}" name="wens_{{ loop.index0 }}"></textarea>
+              </div>
+            {% endfor %}
+          {% endif %}
+        </details>
+
+        <button type="submit" class="btn btn-blue">Toon interesse</button>
         <p class="form-note">Verplichte velden. Liever direct mailen? Stuur je gegevens naar <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.</p>
       </form>
     </div>

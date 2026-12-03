@@ -1,5 +1,5 @@
 """
-Naaf — Flask-backend voor de website.
+NAAF — Flask-backend voor de website.
 
 Verantwoordelijk voor:
 - De homepage tonen (templates/index.html)
@@ -259,6 +259,7 @@ def init_db():
 
         db.execute("ALTER TABLE sollicitaties ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'in behandeling'")
         db.execute("ALTER TABLE sollicitaties ADD COLUMN IF NOT EXISTS volg_token TEXT")
+        db.execute("ALTER TABLE sollicitaties ADD COLUMN IF NOT EXISTS beschikbaarheid TEXT")
 
         db.execute("ALTER TABLE opdrachten ADD COLUMN IF NOT EXISTS notities TEXT")
         db.execute("ALTER TABLE opdrachten ADD COLUMN IF NOT EXISTS sollicitatie_deadline TEXT")
@@ -552,6 +553,7 @@ def tarief_weergave(waarde):
 @app.context_processor
 def bedrijfsgegevens():
     return {
+        "hero_foto": os.path.exists(os.path.join(app.static_folder, "img", "hero.jpg")),
         "sectoren": SECTOREN,
         "alle_functies": FUNCTIES,
         "pro_vakgebieden": PRO_VAKGEBIEDEN,
@@ -818,9 +820,9 @@ def contact_bedrijf():
         "wat je hebt ingevuld en nemen persoonlijk contact met je op zodra "
         "we een passende professional voor je hebben gevonden.\n\n"
         "Heb je in de tussentijd een vraag? Antwoord gerust op deze e-mail.\n\n"
-        "Met vriendelijke groet,\nTeam Naaf"
+        "Met vriendelijke groet,\nTeam NAAF"
     )
-    send_email("We hebben je aanvraag ontvangen | Naaf", confirmation_body, email)
+    send_email("We hebben je aanvraag ontvangen | NAAF", confirmation_body, email)
 
     flash("Bedankt! We hebben je aanvraag ontvangen en nemen persoonlijk contact met je op.", "bedrijf-success")
     return redirect(url_for("voor_bedrijven") + "#bedrijven")
@@ -946,12 +948,12 @@ def contact_professional():
 
     confirmation_body = (
         f"Hoi {naam},\n\n"
-        "Bedankt voor je aanmelding bij Naaf. We hebben je gegevens ontvangen "
+        "Bedankt voor je aanmelding bij NAAF. We hebben je gegevens ontvangen "
         "en nemen persoonlijk contact met je op zodra er een opdracht is die "
         "bij je past.\n\n"
-        "Met vriendelijke groet,\nTeam Naaf"
+        "Met vriendelijke groet,\nTeam NAAF"
     )
-    send_email("We hebben je aanmelding ontvangen | Naaf", confirmation_body, email)
+    send_email("We hebben je aanmelding ontvangen | NAAF", confirmation_body, email)
 
     flash("Bedankt voor je aanmelding! We nemen persoonlijk contact met je op zodra er een passende opdracht is.", "professional-success")
     return redirect(url_for("voor_professionals") + "#professionals")
@@ -990,9 +992,9 @@ def stuur_vacature_alerts(opdracht_id, titel, sector, functie, locatie, samenvat
                 f"{titel}\n{locatie or ''}\n{samenvatting}\n\n"
                 f"Bekijk de opdracht: {SITE_URL}/opdrachten/{opdracht_id}\n\n"
                 f"Geen alerts meer ontvangen? Meld je hier af: {SITE_URL}/vacature-alert/afmelden/{r['token']}\n\n"
-                "Met vriendelijke groet,\nTeam Naaf"
+                "Met vriendelijke groet,\nTeam NAAF"
             )
-            if send_email(f"Nieuwe opdracht: {titel} | Naaf", body, r["email"]):
+            if send_email(f"Nieuwe opdracht: {titel} | NAAF", body, r["email"]):
                 verstuurd += 1
             if verstuurd >= 200:
                 break
@@ -1029,9 +1031,9 @@ def vacature_alert_aanmelden():
         )
         db.commit()
         send_email(
-            "Je vacature-alert bij Naaf",
+            "Je vacature-alert bij NAAF",
             "Hoi,\n\nJe vacature-alert staat aan. Zodra er een nieuwe opdracht is die bij je voorkeuren past, krijg je een mail.\n\n"
-            f"Afmelden kan altijd: {SITE_URL}/vacature-alert/afmelden/{token}\n\nMet vriendelijke groet,\nTeam Naaf",
+            f"Afmelden kan altijd: {SITE_URL}/vacature-alert/afmelden/{token}\n\nMet vriendelijke groet,\nTeam NAAF",
             email,
         )
     flash("Gelukt! Je vacature-alert staat aan. Check je mail voor de bevestiging.", "alert-success")
@@ -1082,7 +1084,7 @@ def opdrachten_lijst():
     filters = {
         k: request.args.get(k, "").strip()
         for k in ("q", "functie", "sector", "locatie", "contractvorm", "ervaring", "werkvorm", "ploegendienst",
-                  "min_tarief", "min_salaris", "max_uren")
+                  "min_tarief", "min_salaris", "max_uren", "sorteer")
     }
 
     def past(o):
@@ -1114,12 +1116,17 @@ def opdrachten_lijst():
             return False
         return True
 
+    gevonden = [o for o in alle if past(o)]
+    if filters["sorteer"] == "deadline":
+        gevonden.sort(key=lambda o: o.get("sollicitatie_deadline") or "9999-12-31")
+    meer_actief = any(filters[k] for k in ("ervaring", "werkvorm", "ploegendienst", "min_tarief", "min_salaris", "max_uren"))
     return render_template(
         "opdrachten.html",
-        opdrachten=[o for o in alle if past(o)],
+        opdrachten=gevonden,
+        meer_actief=meer_actief,
         locaties=sorted({o["locatie"] for o in alle if o.get("locatie")}),
         filters=filters,
-        filters_actief=any(filters.values()),
+        filters_actief=any(v for k, v in filters.items() if k != "sorteer"),
         contact_email=CONTACT_EMAIL,
     )
 
@@ -1178,6 +1185,7 @@ def opdracht_solliciteren(opdracht_id):
     linkedin = request.form.get("linkedin", "").strip()
     functies = [f for f in request.form.getlist("functies") if f in FUNCTIES][:MAX_FUNCTIES]
     motivatie = request.form.get("motivatie", "").strip()
+    beschikbaarheid = request.form.get("beschikbaarheid", "").strip()
     cv_bestand = request.files.get("cv")
 
     eisen = json.loads(opdracht["eisen_json"])
@@ -1196,15 +1204,13 @@ def opdracht_solliciteren(opdracht_id):
         fouten.append("naam")
     if not email or not is_valid_email(email):
         fouten.append("een geldig e-mailadres")
-    if not motivatie:
-        fouten.append("motivatie")
+    if not telefoon:
+        fouten.append("telefoonnummer")
     if not cv_bestand or cv_bestand.filename == "":
         fouten.append("een cv")
     elif not allowed_cv_file(cv_bestand.filename):
         flash("Upload je cv als PDF, DOC of DOCX.", "sollicitatie-error")
         return redirect(detail_url + "#solliciteren")
-    if any(not a["antwoord"] for a in eis_antwoorden):
-        fouten.append("een toelichting bij elke eis")
 
     if fouten:
         flash(f"Vul in elk geval het volgende in: {', '.join(fouten)}.", "sollicitatie-error")
@@ -1225,8 +1231,8 @@ def opdracht_solliciteren(opdracht_id):
         INSERT INTO sollicitaties
             (opdracht_id, aangemaakt_op, naam, email, telefoon, linkedin, functies_json,
              cv_bestandsnaam, cv_originele_naam, motivatie, eis_antwoorden_json, wens_antwoorden_json,
-             status, volg_token)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+             status, volg_token, beschikbaarheid)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """,
         (
             opdracht_id,
@@ -1243,6 +1249,7 @@ def opdracht_solliciteren(opdracht_id):
             json.dumps(wens_antwoorden),
             "in behandeling",
             volg_token,
+            beschikbaarheid,
         ),
     )
     db.commit()
@@ -1253,16 +1260,18 @@ def opdracht_solliciteren(opdracht_id):
         f"Naam: {naam}",
         f"E-mail: {email}",
         f"Telefoon: {telefoon or '-'}",
+        f"Beschikbaar vanaf: {beschikbaarheid or '-'}",
         f"LinkedIn: {linkedin or '-'}",
         f"Functie(s): {', '.join(functies) if functies else '-'}",
         "",
-        f"Motivatie:\n{motivatie}",
+        f"Motivatie:\n{motivatie or '-'}",
         "",
     ]
-    if eis_antwoorden:
+    if any(x["antwoord"] for x in eis_antwoorden):
         notify_lines.append("Antwoorden op de eisen:")
-        for a in eis_antwoorden:
-            notify_lines.append(f"- {a['vraag']}\n  {a['antwoord']}")
+        for x in eis_antwoorden:
+            if x["antwoord"]:
+                notify_lines.append(f"- {x['vraag']}\n  {x['antwoord']}")
         notify_lines.append("")
     if wens_antwoorden:
         notify_lines.append("Antwoorden op de wensen:")
@@ -1285,11 +1294,11 @@ def opdracht_solliciteren(opdracht_id):
         f"We hebben je sollicitatie ontvangen: {opdracht['titel']}",
         (
             f"Hoi {naam},\n\n"
-            f"Bedankt voor je sollicitatie op '{opdracht['titel']}'. We hebben je gegevens, "
-            "motivatie en cv in goede orde ontvangen en nemen persoonlijk contact met je op "
-            "zodra we je sollicitatie hebben bekeken.\n\n"
+            f"Bedankt voor je interesse in '{opdracht['titel']}'. We hebben je gegevens en cv "
+            "in goede orde ontvangen en nemen persoonlijk contact met je op. Als we meer "
+            "informatie nodig hebben over je ervaring of certificaten, vragen we je daar dan zelf naar.\n\n"
             f"Je kunt de status van je sollicitatie hier altijd terugvinden:\n{volg_url}\n\n"
-            "Met vriendelijke groet,\nTeam Naaf"
+            "Met vriendelijke groet,\nTeam NAAF"
         ),
         email,
     )

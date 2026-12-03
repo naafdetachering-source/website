@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Opdrachten | Naaf{% endblock %}
+{% block title %}Opdrachten | NAAF{% endblock %}
 {% block content %}
 
   <section style="padding-top:64px;">
@@ -10,6 +10,7 @@
       </div>
 
       <form method="get" class="filter-bar" role="search">
+        <input type="hidden" name="sorteer" value="{{ filters.sorteer }}">
         <input type="search" name="q" value="{{ filters.q }}" placeholder="Zoek op functie, plaats of trefwoord" aria-label="Zoeken" class="filter-zoek">
         <select name="sector" onchange="this.form.submit()" aria-label="Sector">
           <option value="">Alle sectoren</option>
@@ -29,25 +30,39 @@
           <option value="">Alle contractvormen</option>
           {% for c in contractvormen %}<option value="{{ c }}" {{ 'selected' if c == filters.contractvorm else '' }}>{{ c }}</option>{% endfor %}
         </select>
-        <select name="ervaring" onchange="this.form.submit()" aria-label="Ervaringsniveau">
-          <option value="">Elk ervaringsniveau</option>
-          {% for e in ervaringsniveaus %}<option value="{{ e }}" {{ 'selected' if e == filters.ervaring else '' }}>{{ e }}</option>{% endfor %}
-        </select>
-        <select name="werkvorm" onchange="this.form.submit()" aria-label="Werkvorm">
-          <option value="">Op locatie, hybride of remote</option>
-          {% for w in werkvormen %}<option value="{{ w }}" {{ 'selected' if w == filters.werkvorm else '' }}>{{ w }}</option>{% endfor %}
-        </select>
-        <select name="ploegendienst" onchange="this.form.submit()" aria-label="Ploegendienst">
-          <option value="">Ploegendienst: maakt niet uit</option>
-          <option value="ja" {{ 'selected' if filters.ploegendienst == 'ja' else '' }}>Met ploegendienst</option>
-          <option value="nee" {{ 'selected' if filters.ploegendienst == 'nee' else '' }}>Zonder ploegendienst</option>
-        </select>
-        <input type="number" name="min_tarief" min="0" value="{{ filters.min_tarief }}" placeholder="Uurtarief vanaf (€)" aria-label="Uurtarief vanaf" class="filter-getal">
-        <input type="number" name="min_salaris" min="0" value="{{ filters.min_salaris }}" placeholder="Salaris vanaf (€ p/m)" aria-label="Salaris vanaf" class="filter-getal">
-        <input type="number" name="max_uren" min="0" max="60" value="{{ filters.max_uren }}" placeholder="Max. uren per week" aria-label="Maximaal aantal uren per week" class="filter-getal">
         <button type="submit" class="btn btn-blue">Zoeken</button>
-        {% if filters_actief %}<a href="{{ url_for('opdrachten_lijst') }}" style="font-size:0.9rem;">Filters wissen</a>{% endif %}
+
+        <details class="meer-filters" {{ 'open' if meer_actief else '' }}>
+          <summary>Meer filters</summary>
+          <div class="filter-bar" style="margin:12px 0 0;">
+            <select name="ervaring" onchange="this.form.submit()" aria-label="Ervaringsniveau">
+              <option value="">Elk ervaringsniveau</option>
+              {% for e in ervaringsniveaus %}<option value="{{ e }}" {{ 'selected' if e == filters.ervaring else '' }}>{{ e }}</option>{% endfor %}
+            </select>
+            <select name="werkvorm" onchange="this.form.submit()" aria-label="Werkvorm">
+              <option value="">Op locatie, hybride of remote</option>
+              {% for w in werkvormen %}<option value="{{ w }}" {{ 'selected' if w == filters.werkvorm else '' }}>{{ w }}</option>{% endfor %}
+            </select>
+            <select name="ploegendienst" onchange="this.form.submit()" aria-label="Ploegendienst">
+              <option value="">Ploegendienst: maakt niet uit</option>
+              <option value="ja" {{ 'selected' if filters.ploegendienst == 'ja' else '' }}>Met ploegendienst</option>
+              <option value="nee" {{ 'selected' if filters.ploegendienst == 'nee' else '' }}>Zonder ploegendienst</option>
+            </select>
+            <input type="number" name="min_tarief" min="0" value="{{ filters.min_tarief }}" placeholder="Uurtarief vanaf (€)" aria-label="Uurtarief vanaf" class="filter-getal">
+            <input type="number" name="min_salaris" min="0" value="{{ filters.min_salaris }}" placeholder="Salaris vanaf (€ p/m)" aria-label="Salaris vanaf" class="filter-getal">
+            <input type="number" name="max_uren" min="0" max="60" value="{{ filters.max_uren }}" placeholder="Max. uren per week" aria-label="Maximaal aantal uren per week" class="filter-getal">
+          </div>
+        </details>
       </form>
+
+      <div class="resultaat-balk">
+        <span><strong>{{ opdrachten|length }}</strong> {{ 'opdracht' if opdrachten|length == 1 else 'opdrachten' }} gevonden</span>
+        <span>
+          {% if filters_actief %}<a href="{{ url_for('opdrachten_lijst') }}">Alle filters wissen</a>{% endif %}
+          <a href="{{ url_for('opdrachten_lijst', **dict(request.args.to_dict(), sorteer='nieuwste')) }}" class="{{ 'sorteer-actief' if filters.sorteer != 'deadline' else '' }}">Nieuwste</a>
+          <a href="{{ url_for('opdrachten_lijst', **dict(request.args.to_dict(), sorteer='deadline')) }}" class="{{ 'sorteer-actief' if filters.sorteer == 'deadline' else '' }}">Sluitingsdatum</a>
+        </span>
+      </div>
 
       {% if opdrachten %}
         <div class="job-list">
@@ -56,7 +71,7 @@
           {% endfor %}
         </div>
       {% elif filters_actief %}
-        <p style="color:var(--ink-soft);">Geen opdrachten gevonden met deze filters. <a href="{{ url_for('opdrachten_lijst') }}">Filters wissen</a>.</p>
+        <p style="color:var(--ink-soft);">Geen opdrachten gevonden met deze filters. <a href="{{ url_for('opdrachten_lijst') }}">Filters wissen</a> of <a href="#vacature-alert">stel een vacature-alert in</a>.</p>
       {% else %}
         <p style="color:var(--ink-soft);">Er staan op dit moment geen opdrachten open. Meld je aan als professional via de homepage, dan nemen we contact op zodra er een passende opdracht is.</p>
       {% endif %}

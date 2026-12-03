@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{% block title %}Naaf | De juiste technische professional. Op het juiste moment.{% endblock %}</title>
+<title>{% block title %}NAAF | De juiste technische professional. Op het juiste moment.{% endblock %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
@@ -19,7 +19,7 @@
         <circle cx="20" cy="13" r="5" fill="#F2A93C"/>
         <line x1="11" y1="13" x2="15" y2="13" stroke="#12141c" stroke-width="2"/>
       </svg>
-      <span class="brand-name">Naaf</span>
+      <span class="brand-name">NAAF</span>
     </a>
     <nav class="links" id="site-nav">
       <a href="{{ url_for('opdrachten_lijst') }}">Opdrachten</a>
@@ -93,9 +93,9 @@
             <circle cx="20" cy="13" r="5" fill="#F2A93C"/>
             <line x1="11" y1="13" x2="15" y2="13" stroke="#12141c" stroke-width="2"/>
           </svg>
-          <span class="brand-name">Naaf</span>
+          <span class="brand-name">NAAF</span>
         </a>
-        <p>Naaf verbindt technische professionals met opdrachtgevers in installatie- en elektrotechniek, industrie en onderhoud.</p>
+        <p>NAAF verbindt technische professionals met opdrachtgevers in installatie- en elektrotechniek, industrie en onderhoud.</p>
       </div>
       <div class="footer-col">
         <h4>Specialisaties</h4>
@@ -131,7 +131,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <span>© 2026 Naaf. Alle rechten voorbehouden.</span>
+      <span>© 2026 NAAF. Alle rechten voorbehouden.</span>
       {% if kvk_nummer %}<span>KvK {{ kvk_nummer }}{% if vestigingsplaats %} · {{ vestigingsplaats }}{% endif %}</span>{% endif %}
       <a href="{{ url_for('admin_login') }}" style="color:var(--ink-soft); text-decoration:none;">Beheer</a>
     </div>

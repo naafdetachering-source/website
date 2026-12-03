@@ -3,7 +3,7 @@
 
   <!-- HERO -->
   <section class="hero">
-    <div class="wrap hero-inner">
+    <div class="wrap hero-inner{{ '' if hero_foto else ' hero-inner-solo' }}">
       <div>
         <span class="eyebrow-tag"><span class="dot"></span>Installatie- en elektrotechniek, industrie en onderhoud</span>
         <h1>De juiste technische professional. Op het juiste moment.</h1>
@@ -20,26 +20,11 @@
         </div>
       </div>
 
+      {% if hero_foto %}
       <div class="hero-visual">
-        <div class="match-card">
-          <div class="node-row">
-            <div class="node">
-              <div class="node-badge blue">B</div>
-              <span class="node-label">Bedrijf met een opdracht</span>
-            </div>
-            <div class="match-line"><span class="match-pulse"></span></div>
-            <div class="node">
-              <div class="node-badge amber">P</div>
-              <span class="node-label">Technische professional</span>
-            </div>
-          </div>
-          <div class="stat-chips">
-            <span class="chip">Skills <span class="mono">geverifieerd</span></span>
-            <span class="chip">Eén <span class="mono">aanspreekpunt</span></span>
-            <span class="chip">Persoonlijk <span class="mono">contact</span></span>
-          </div>
-        </div>
+        <img src="{{ url_for('static', filename='img/hero.jpg') }}" alt="Technisch specialist aan het werk" class="hero-foto">
       </div>
+      {% endif %}
     </div>
   </section>
 
@@ -166,12 +151,12 @@
           <p>Na de intake gaan we direct op zoek in ons netwerk. Zodra we een professional vinden die echt aansluit bij je opdracht, nemen we contact met je op. We houden je onderweg op de hoogte.</p>
         </details>
         <details class="faq-item">
-          <summary>Wat kost detachering via Naaf?</summary>
+          <summary>Wat kost detachering via NAAF?</summary>
           <p>We rekenen een transparante marge bovenop het uurtarief van de professional, vooraf duidelijk afgesproken. Geen verborgen kosten. De exacte voorwaarden bespreken we tijdens de intake, afgestemd op je opdracht.</p>
         </details>
         <details class="faq-item">
-          <summary>Hoe werkt detachering via Naaf precies?</summary>
-          <p>De professional komt in dienst bij onze payrollpartner, jij factureert eenvoudig via ons. Geen werkgeversrisico's, geen gedoe met loondoorbetaling bij ziekte. Naaf blijft je vaste aanspreekpunt voor de match en de begeleiding.</p>
+          <summary>Hoe werkt detachering via NAAF precies?</summary>
+          <p>De professional komt in dienst bij onze payrollpartner, jij factureert eenvoudig via ons. Geen werkgeversrisico's, geen gedoe met loondoorbetaling bij ziekte. NAAF blijft je vaste aanspreekpunt voor de match en de begeleiding.</p>
         </details>
         <details class="faq-item">
           <summary>Ik ben technisch professional. Hoe meld ik me aan?</summary>
