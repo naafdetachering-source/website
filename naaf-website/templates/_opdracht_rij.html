@@ -1,0 +1,25 @@
+<a class="job-row" href="{{ url_for('opdracht_detail', opdracht_id=opdracht['id']) }}">
+  <div class="job-row-main">
+    {% if opdracht['sector'] %}<span class="job-tag">{{ opdracht['sector'] }}</span>{% endif %}
+    <span class="job-tag">{{ opdracht['functiegebied'] }}</span>
+    <span class="job-tag deadline-groen">Open</span>
+    {% if opdracht['deadline_info'] %}
+      {% if opdracht['deadline_info'].verstreken %}
+        <span class="job-tag deadline-rood">Deadline verstreken</span>
+      {% else %}
+        <span class="job-tag deadline-{{ opdracht['deadline_info'].kleur }}">Nog {{ opdracht['deadline_info'].dagen }} dag(en) om te solliciteren</span>
+      {% endif %}
+    {% endif %}
+    <h3>{{ opdracht['titel'] }}</h3>
+    <p>{{ opdracht['samenvatting'] }}</p>
+  </div>
+  <div class="job-row-meta">
+    {% if opdracht['locatie'] %}<span>{{ opdracht['locatie'] }}{% if opdracht['werkvorm'] %} ({{ opdracht['werkvorm']|lower }}){% endif %}</span>{% endif %}
+    {% if opdracht['contractvorm'] %}<span>{{ opdracht['contractvorm'] }}</span>{% endif %}
+    {% if opdracht['uren'] %}<span>{{ opdracht['uren'] }}</span>{% endif %}
+    {% if opdracht['duur'] %}<span>{{ opdracht['duur'] }}</span>{% endif %}
+    {% if opdracht['tarief_indicatie'] %}<span>Vergoeding: {{ opdracht['tarief_indicatie']|tarief_weergave }}</span>{% endif %}
+    {% if opdracht['sollicitatie_deadline'] %}<span>Solliciteer vóór {{ opdracht['sollicitatie_deadline'] }}</span>{% endif %}
+  </div>
+  <span class="job-bekijk">Bekijk opdracht</span>
+</a>

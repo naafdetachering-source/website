@@ -5,17 +5,17 @@
   <section class="hero">
     <div class="wrap hero-inner">
       <div>
-        <span class="eyebrow-tag"><span class="dot"></span>Nieuw: detachering voor ICT-vraagstukken</span>
-        <h1>Jouw volgende ICT'er is dichterbij dan je denkt.</h1>
-        <p class="lead">Wij verbinden bedrijven met ervaren ICT-professionals die direct inzetbaar zijn. Van support en systeembeheer tot developers en security specialisten. Een match die klopt, zonder eindeloze rondes met bureaus.</p>
+        <span class="eyebrow-tag"><span class="dot"></span>Installatie- en elektrotechniek, industrie en onderhoud</span>
+        <h1>De juiste technische professional. Op het juiste moment.</h1>
+        <p class="lead">NAAF verbindt technische professionals met opdrachtgevers binnen installatie- en elektrotechniek, industrie en onderhoud. Persoonlijk, efficiënt en zonder onnodige tussenlagen.</p>
         <div class="hero-ctas">
           <div>
-            <a href="#bedrijven" class="btn btn-blue">Vind een ICT-professional</a>
-            <span class="cta-caption">Voor bedrijven</span>
+            <a href="{{ url_for('opdrachten_lijst') }}" class="btn btn-blue">Bekijk opdrachten</a>
+            <span class="cta-caption">Voor professionals</span>
           </div>
           <div>
-            <a href="#professionals" class="btn btn-ghost-light">Bekijk hoe het werkt voor jou</a>
-            <span class="cta-caption">Voor ICT-professionals</span>
+            <a href="#bedrijven" class="btn btn-ghost-light">Ik zoek een professional</a>
+            <span class="cta-caption">Voor bedrijven</span>
           </div>
         </div>
       </div>
@@ -30,7 +30,7 @@
             <div class="match-line"><span class="match-pulse"></span></div>
             <div class="node">
               <div class="node-badge amber">P</div>
-              <span class="node-label">ICT-professional</span>
+              <span class="node-label">Technische professional</span>
             </div>
           </div>
           <div class="stat-chips">
@@ -42,6 +42,46 @@
       </div>
     </div>
   </section>
+
+  <!-- SPECIALISATIES -->
+  <section id="specialisaties" style="padding-top:56px; padding-bottom:16px;">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Onze specialisaties</h2>
+        <p>NAAF richt zich op twee technische sectoren. Kies de sector die bij jou of je organisatie past.</p>
+      </div>
+      <div class="sector-grid">
+        {% for slug, sector in sectoren.items() %}
+        <article class="sector-card {{ 'sector-amber' if loop.index == 2 else 'sector-blue' }}">
+          <h3>{{ sector.naam }}</h3>
+          <p>{{ sector.kort }}</p>
+          <ul class="sector-functies">
+            {% for f in sector.functies %}<li>{{ f }}</li>{% endfor %}
+          </ul>
+          <a href="{{ url_for('sector_pagina', slug=slug) }}" class="btn btn-blue">Meer over {{ sector.naam|lower }}</a>
+        </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- NIEUWSTE OPDRACHTEN -->
+  {% if nieuwste_opdrachten %}
+  <section id="nieuwste-opdrachten" style="padding-top:56px; padding-bottom:16px;">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Nieuwste opdrachten</h2>
+        <p>Direct zien wat er open staat? Dit zijn de meest recente opdrachten.</p>
+      </div>
+      <div class="job-list">
+        {% for opdracht in nieuwste_opdrachten %}
+          {% include '_opdracht_rij.html' %}
+        {% endfor %}
+      </div>
+      <p style="margin-top:20px;"><a href="{{ url_for('opdrachten_lijst') }}" class="btn btn-blue">Alle opdrachten bekijken</a></p>
+    </div>
+  </section>
+  {% endif %}
 
   <!-- TRUST STRIP -->
   <section class="trust" style="padding:0;">
@@ -104,7 +144,7 @@
       <!-- BEDRIJVEN -->
       <div class="dual-panel companies" id="bedrijven">
         <span class="dual-kicker">Voor bedrijven</span>
-        <h3>Snel de juiste ICT-professional, zonder gedoe.</h3>
+        <h3>Snel de juiste technische professional, zonder gedoe.</h3>
         <p class="intro">Je hebt geen tijd voor stapels cv's of weken durende procedures. Wij zorgen dat je snel met de juiste persoon aan tafel zit.</p>
         <ul class="dual-list">
           <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Een voorstel zodra we een echte match hebben gevonden</li>
@@ -145,8 +185,8 @@
           </div>
 
           <div class="field">
-            <label for="b-functie">Welke ICT-professional zoek je?</label>
-            <input id="b-functie" name="functie" type="text" placeholder="Bijv. cloud engineer, 3 dagen per week" required>
+            <label for="b-functie">Welke technische professional zoek je?</label>
+            <input id="b-functie" name="functie" type="text" placeholder="Bijv. werkvoorbereider elektrotechniek of onderhoudsmonteur" required>
           </div>
 
           <div class="form-row">
@@ -172,7 +212,7 @@
 
       <!-- PROFESSIONALS -->
       <div class="dual-panel pros" id="professionals">
-        <span class="dual-kicker">Voor ICT-professionals</span>
+        <span class="dual-kicker">Voor professionals</span>
         <h3>Interessante opdrachten, zonder eindeloos schakelen.</h3>
         <p class="intro">Je wilt werken aan opdrachten die passen bij je vakgebied en ambities, niet aan de zoveelste mismatch via een bureau.</p>
         <ul class="dual-list">
@@ -204,39 +244,11 @@
 
           <div class="form-row">
             <div class="field">
-              <label for="p-telefoon">Telefoonnummer <span class="optional">(optioneel)</span></label>
-              <input id="p-telefoon" name="telefoon" type="tel">
-            </div>
-            <div class="field">
-              <label for="p-linkedin">LinkedIn <span class="optional">(optioneel)</span></label>
-              <input id="p-linkedin" name="linkedin" type="url" placeholder="https://www.linkedin.com/in/naam">
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="field">
-              <label for="p-woonplaats">Woonplaats <span class="optional">(optioneel)</span></label>
-              <input id="p-woonplaats" name="woonplaats" type="text" placeholder="Bijv. Utrecht">
-            </div>
-            <div class="field">
               <label for="p-vakgebied">Vakgebied</label>
               <select id="p-vakgebied" name="vakgebied" required>
                 <option value="" disabled selected>Kies je specialisatie</option>
-                <option value="Software development">Software development</option>
-                <option value="Cloud & infrastructuur">Cloud &amp; infrastructuur</option>
-                <option value="Cybersecurity">Cybersecurity</option>
-                <option value="Data & AI">Data &amp; AI</option>
-                <option value="IT-support & systeembeheer">IT-support &amp; systeembeheer</option>
-                <option value="Projectmanagement & consultancy">Projectmanagement &amp; consultancy</option>
-                <option value="Anders">Anders</option>
+                {% for v in pro_vakgebieden %}<option value="{{ v }}">{{ v }}</option>{% endfor %}
               </select>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="field">
-              <label for="p-ervaring">Jaren ervaring <span class="optional">(optioneel)</span></label>
-              <input id="p-ervaring" name="ervaring" type="text" placeholder="Bijv. 5 jaar">
             </div>
             <div class="field">
               <label for="p-beschikbaarheid">Beschikbaar vanaf <span class="optional">(optioneel)</span></label>
@@ -260,29 +272,9 @@
           </div>
 
           <div class="field">
-            <label for="p-tags-field">Vaardigheden &amp; kenmerken <span class="optional">(optioneel)</span></label>
-            <p class="form-note" style="margin:0 0 8px;">Typ een vaardigheid en druk op Enter of komma en voeg er zoveel toe als je wilt. Bijv. Scrum, Agile, Java, AWS.</p>
-            <div class="tag-input-box" id="p-tags-box">
-              <input type="text" class="tag-input-field" id="p-tags-field" placeholder="Typ en druk op Enter...">
-            </div>
-            <input type="hidden" name="tags" id="p-tags-hidden">
-          </div>
-
-          <div class="form-row">
-            <div class="field">
-              <label for="p-cv">CV uploaden</label>
-              <input id="p-cv" name="cv" type="file" accept=".pdf,.doc,.docx" required>
-              <p class="form-note" style="margin:2px 0 0;">PDF, DOC of DOCX, max. 8 MB.</p>
-            </div>
-            <div class="field">
-              <label for="p-foto">Profielfoto <span class="optional">(optioneel)</span></label>
-              <input id="p-foto" name="profielfoto" type="file" accept=".jpg,.jpeg,.png,.webp">
-            </div>
-          </div>
-
-          <div class="field">
-            <label for="p-toelichting">Vertel kort iets over jezelf <span class="optional">(optioneel)</span></label>
-            <textarea id="p-toelichting" name="toelichting" placeholder="Ervaring, type opdrachten waar je naar op zoek bent, etc."></textarea>
+            <label for="p-cv">CV uploaden</label>
+            <input id="p-cv" name="cv" type="file" accept=".pdf,.doc,.docx" required>
+            <p class="form-note" style="margin:2px 0 0;">PDF, DOC of DOCX, max. 8 MB.</p>
           </div>
 
           <div class="form-row">
@@ -297,6 +289,46 @@
             </div>
           </div>
 
+          <details class="form-more" style="margin:0 0 20px; border:1.5px solid var(--line); border-radius:var(--radius-s); padding:12px 14px;">
+            <summary style="cursor:pointer; font-weight:600;">Meer over jezelf vertellen <span class="optional">(optioneel, kan ook later in je profiel)</span></summary>
+
+            <div class="form-row" style="margin-top:16px;">
+              <div class="field">
+                <label for="p-telefoon">Telefoonnummer <span class="optional">(optioneel)</span></label>
+                <input id="p-telefoon" name="telefoon" type="tel">
+              </div>
+              <div class="field">
+                <label for="p-linkedin">LinkedIn <span class="optional">(optioneel)</span></label>
+                <input id="p-linkedin" name="linkedin" type="url" placeholder="https://www.linkedin.com/in/naam">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="p-woonplaats">Woonplaats <span class="optional">(optioneel)</span></label>
+                <input id="p-woonplaats" name="woonplaats" type="text" placeholder="Bijv. Utrecht">
+              </div>
+              <div class="field">
+                <label for="p-ervaring">Jaren ervaring <span class="optional">(optioneel)</span></label>
+                <input id="p-ervaring" name="ervaring" type="text" placeholder="Bijv. 5 jaar">
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="p-tags-field">Vaardigheden &amp; kenmerken <span class="optional">(optioneel)</span></label>
+              <p class="form-note" style="margin:0 0 8px;">Typ een vaardigheid en druk op Enter of komma en voeg er zoveel toe als je wilt. Bijv. Scrum, Agile, Java, AWS.</p>
+              <div class="tag-input-box" id="p-tags-box">
+                <input type="text" class="tag-input-field" id="p-tags-field" placeholder="Typ en druk op Enter...">
+              </div>
+              <input type="hidden" name="tags" id="p-tags-hidden">
+            </div>
+
+            <div class="field">
+              <label for="p-toelichting">Vertel kort iets over jezelf <span class="optional">(optioneel)</span></label>
+              <textarea id="p-toelichting" name="toelichting" placeholder="Ervaring, type opdrachten waar je naar op zoek bent, etc."></textarea>
+            </div>
+          </details>
+
           <button type="submit" class="btn btn-amber">Meld je aan als professional</button>
           <p class="form-note">Liever direct mailen? Stuur je gegevens naar <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>. Al aangemeld? <a href="{{ url_for('admin_login') }}">Log hier in</a>.</p>
         </form>
@@ -305,32 +337,12 @@
     </div>
   </section>
 
-  <!-- EXPERTISE -->
-  <section>
-    <div class="wrap">
-      <div class="section-head">
-        <h2>Voor elk ICT-vraagstuk</h2>
-        <p>Ons netwerk dekt de volle breedte van het vakgebied, van dagelijkse ondersteuning tot specialistisch werk.</p>
-      </div>
-    </div>
-    <div class="wrap">
-      <div class="expertise-grid">
-        <div class="expertise-item"><h3>Software development</h3><p>Front-end, back-end en full-stack developers voor nieuwbouw en doorontwikkeling.</p></div>
-        <div class="expertise-item"><h3>Cloud & infrastructuur</h3><p>Beheer, migraties en architectuur op Azure, AWS en on-premise omgevingen.</p></div>
-        <div class="expertise-item"><h3>Cybersecurity</h3><p>Security specialisten voor audits, monitoring en het dichten van kwetsbaarheden.</p></div>
-        <div class="expertise-item"><h3>Data & AI</h3><p>Data-engineers en analisten die van ruwe data bruikbare inzichten maken.</p></div>
-        <div class="expertise-item"><h3>IT-support & systeembeheer</h3><p>Eerste- en tweedelijns support en beheer van dagelijkse IT-omgevingen.</p></div>
-        <div class="expertise-item"><h3>Projectmanagement & consultancy</h3><p>IT-projectleiders en consultants die complexe trajecten in goede banen leiden.</p></div>
-      </div>
-    </div>
-  </section>
-
   <!-- PRINCIPLES -->
   <section class="principles">
     <div class="wrap">
       <div class="section-head">
         <h2>Waarom bedrijven en professionals voor Naaf kiezen</h2>
-        <p>Geen ouderwets detacheringsbureau. Wel de persoonlijke aanpak die de ICT-markt nodig heeft.</p>
+        <p>Geen ouderwets detacheringsbureau. Wel de persoonlijke aanpak die de technische markt nodig heeft.</p>
       </div>
       <div class="principle-grid">
         <div class="principle">
@@ -374,11 +386,11 @@
       </div>
       <div class="faq-list">
         <details class="faq-item" open>
-          <summary>Hoe snel heb ik een geschikte ICT-professional?</summary>
+          <summary>Hoe snel heb ik een geschikte technische professional?</summary>
           <p>Na de intake gaan we direct op zoek in ons netwerk. Zodra we een professional vinden die echt aansluit bij je opdracht, nemen we contact met je op. We houden je onderweg op de hoogte.</p>
         </details>
         <details class="faq-item">
-          <summary>Hoe screenen jullie ICT-professionals?</summary>
+          <summary>Hoe screenen jullie technische professionals?</summary>
           <p>Elke professional doorloopt een intakegesprek waarin we vakkennis, werkervaring en referenties controleren, zodat je alleen voorstellen krijgt die echt passen bij je opdracht.</p>
         </details>
         <details class="faq-item">
@@ -394,7 +406,7 @@
           <p>De professional komt in dienst bij onze payrollpartner, jij factureert eenvoudig via ons. Geen werkgeversrisico's, geen gedoe met loondoorbetaling bij ziekte. Naaf blijft je vaste aanspreekpunt voor de match en de begeleiding.</p>
         </details>
         <details class="faq-item">
-          <summary>Ik ben ICT-professional. Hoe meld ik me aan?</summary>
+          <summary>Ik ben technisch professional. Hoe meld ik me aan?</summary>
           <p>Vul het aanmeldformulier hierboven in, of mail je gegevens naar {{ contact_email }}. Na een kort kennismakingsgesprek nemen we je op in ons netwerk en koppelen we je aan passende opdrachten.</p>
         </details>
       </div>

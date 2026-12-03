@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{% block title %}Naaf | De juiste ICT'er. Op het juiste moment.{% endblock %}</title>
+<title>{% block title %}Naaf | De juiste technische professional. Op het juiste moment.{% endblock %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
@@ -23,10 +23,18 @@
     </a>
     <nav class="links" id="site-nav">
       <a href="{{ url_for('opdrachten_lijst') }}">Opdrachten</a>
-      <a href="{{ url_for('index') }}#hoe-het-werkt">Hoe het werkt</a>
+      <div class="nav-group">
+        <a href="{{ url_for('index') }}#specialisaties" class="nav-group-toggle">Specialisaties</a>
+        <div class="nav-sub">
+          {% for slug, sector in sectoren.items() %}
+            <a href="{{ url_for('sector_pagina', slug=slug) }}">{{ sector.naam }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      <a href="{{ url_for('index') }}#professionals">Voor professionals</a>
       <a href="{{ url_for('index') }}#bedrijven">Voor bedrijven</a>
-      <a href="{{ url_for('index') }}#professionals">Voor ICT'ers</a>
-      <a href="{{ url_for('index') }}#faq">Veelgestelde vragen</a>
+      <a href="{{ url_for('over_naaf') }}">Over NAAF</a>
+      <a href="{{ url_for('contact_pagina') }}">Contact</a>
       <div class="nav-mobile-extra">
         {% if session.is_admin %}
           <a href="{{ url_for('admin_account') }}" class="btn btn-blue">Beheer</a>
@@ -87,7 +95,15 @@
           </svg>
           <span class="brand-name">Naaf</span>
         </a>
-        <p>Naaf verbindt Nederlandse bedrijven met gekwalificeerde ICT-professionals. Persoonlijk en zonder gedoe.</p>
+        <p>Naaf verbindt technische professionals met opdrachtgevers in installatie- en elektrotechniek, industrie en onderhoud.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Specialisaties</h4>
+        <ul>
+          {% for slug, sector in sectoren.items() %}
+            <li><a href="{{ url_for('sector_pagina', slug=slug) }}">{{ sector.naam }}</a></li>
+          {% endfor %}
+        </ul>
       </div>
       <div class="footer-col">
         <h4>Voor bedrijven</h4>
@@ -109,13 +125,13 @@
         <h4>Contact</h4>
         <ul>
           <li><a href="mailto:{{ contact_email }}">{{ contact_email }}</a></li>
-          <li><a href="tel:+31201234567">020 - 123 45 67</a></li>
+          {% if contact_telefoon %}<li><a href="tel:{{ contact_telefoon_href }}">{{ contact_telefoon }}</a></li>{% endif %}
         </ul>
       </div>
     </div>
     <div class="footer-bottom">
       <span>© 2026 Naaf. Alle rechten voorbehouden.</span>
-      <span>KvK 00000000 · Amsterdam</span>
+      {% if kvk_nummer %}<span>KvK {{ kvk_nummer }}{% if vestigingsplaats %} · {{ vestigingsplaats }}{% endif %}</span>{% endif %}
       <a href="{{ url_for('admin_login') }}" style="color:var(--ink-soft); text-decoration:none;">Beheer</a>
     </div>
   </div>

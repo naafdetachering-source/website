@@ -44,7 +44,7 @@
         <div class="field">
           <label for="pp-vakgebied">Vakgebied</label>
           <select id="pp-vakgebied" name="vakgebied" required>
-            {% for optie in ["Software development","Cloud & infrastructuur","Cybersecurity","Data & AI","IT-support & systeembeheer","Projectmanagement & consultancy","Anders"] %}
+            {% for optie in pro_vakgebieden %}
               <option value="{{ optie }}" {{ 'selected' if professional.vakgebied == optie else '' }}>{{ optie }}</option>
             {% endfor %}
           </select>

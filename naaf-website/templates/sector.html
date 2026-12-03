@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ sector.naam }} | Naaf{% endblock %}
+{% block content %}
+
+  <section class="hero" style="padding-bottom:56px;">
+    <div class="wrap" style="max-width:860px;">
+      <span class="eyebrow-tag"><span class="dot"></span>Specialisatie</span>
+      <h1>{{ sector.naam }}</h1>
+      <p class="lead">{{ sector.intro }}</p>
+      <div class="hero-ctas">
+        <div><a href="{{ url_for('opdrachten_lijst', sector=sector.naam) }}" class="btn btn-blue">Bekijk opdrachten</a></div>
+        <div><a href="{{ url_for('index') }}#bedrijven" class="btn btn-ghost-light">Ik zoek een professional</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:56px; padding-bottom:16px;">
+    <div class="wrap" style="max-width:860px;">
+      <div class="section-head">
+        <h2>Functies binnen deze specialisatie</h2>
+        <p>Deze functies bemiddelen en detacheren we het vaakst.</p>
+      </div>
+      <ul class="sector-functies sector-functies-groot">
+        {% for f in sector.functies %}<li><a href="{{ url_for('opdrachten_lijst', functie=f) }}">{{ f }}</a></li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <section style="padding-top:48px; padding-bottom:16px;">
+    <div class="wrap" style="max-width:860px;">
+      <div class="section-head">
+        <h2>Actuele opdrachten</h2>
+      </div>
+      {% if opdrachten %}
+        <div class="job-list">
+          {% for opdracht in opdrachten %}{% include '_opdracht_rij.html' %}{% endfor %}
+        </div>
+        <p style="margin-top:20px;"><a href="{{ url_for('opdrachten_lijst', sector=sector.naam) }}" class="btn btn-blue">Alle opdrachten in deze sector</a></p>
+      {% else %}
+        <p style="color:var(--ink-soft);">Er staan op dit moment geen opdrachten open in deze sector. Meld je aan als professional, dan nemen we contact op zodra er een passende opdracht is.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="final-cta">
+    <div class="wrap final-cta-inner">
+      <h2>Werk je in deze sector, of zoek je iemand?</h2>
+      <div class="final-cta-ctas">
+        <a href="{{ url_for('index') }}#professionals" class="btn" style="background:#fff;color:var(--blue-deep);">Meld je aan als professional</a>
+        <a href="{{ url_for('index') }}#bedrijven" class="btn btn-ghost-light">Plaats een aanvraag</a>
+      </div>
+    </div>
+  </section>
+
+{% endblock %}

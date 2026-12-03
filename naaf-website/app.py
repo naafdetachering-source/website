@@ -4,7 +4,7 @@ Naaf — Flask-backend voor de website.
 Verantwoordelijk voor:
 - De homepage tonen (templates/index.html)
 - Het intakeformulier voor bedrijven (opdracht plaatsen)
-- Het aanmeldformulier voor ICT-professionals
+- Het aanmeldformulier voor technische professionals
 - Beide aanvragen opslaan in een PostgreSQL-database (Supabase)
 - Een e-mailnotificatie sturen naar het bedrijf zelf én een bevestiging
   naar de aanvrager, zodra e-mail (SMTP) is geconfigureerd via .env
@@ -47,6 +47,10 @@ app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024  # 8 MB — ruim genoeg voor 
 
 DATABASE_URL = os.environ.get("DATABASE_URL") or ""
 CONTACT_EMAIL = os.environ.get("MAIL_TO", "hallo@naafdetachering.nl")
+# Echte bedrijfsgegevens voor in de footer. Staan ze niet ingesteld, dan worden ze niet getoond.
+KVK_NUMMER = os.environ.get("KVK_NUMMER", "").strip()
+CONTACT_TELEFOON = os.environ.get("CONTACT_TELEFOON", "").strip()
+VESTIGINGSPLAATS = os.environ.get("VESTIGINGSPLAATS", "").strip()
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin")
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
@@ -61,26 +65,80 @@ EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MAX_FUNCTIES = 3
 SOLLICITATIE_STATUSSEN = ["in behandeling", "gaat door", "afgewezen"]
 
-# Functietitels waaruit een sollicitant kan kiezen (max 3) en waaruit een
-# opdracht een hoofdcategorie krijgt bij het plaatsen ervan.
-FUNCTIES = [
-    "Adviseur", "Agile coach", "Architect", "Backend Ontwikkelaar", "BI Consultant",
-    "Business Analist", "C#.Net Ontwikkelaar", "Change Manager", "CISO", "Cloud Architect",
-    "Cloud Engineer", "Compliancy Officer", "Coördinator", "Data Analist", "Data Architect",
-    "Data Engineer", "Datascientist", "DBA", "Delivery Manager", "DevOps engineer",
-    "DevOps Linux", "DevOps Windows", "Digital Architect", "DIV / Archief", "Domain Architect",
-    "DWH Ontwikkelaar", "Embedded", "Enterprise Architect", "ETL Ontwikkelaar",
-    "Frontend Ontwikkelaar", "Full Stack Ontwikkelaar", "Functioneel Applicatiebeheerder",
-    "Helpdesk", "IB adviseur", "Informatie Analist", "Infra Architect",
-    "Integration Architect", "ISO", "IT Architect", "IT Manager", "Java Ontwikkelaar",
-    "Netwerk Architect", "Netwerkbeheerder", "Oracle Ontwikkelaar", "PMO",
-    "Portfolio Manager", "Principal Architect", "Privacy Officer", "Productowner",
-    "Programmamanager", "Projectleider", "Projectmanager", "Python Ontwikkelaar",
-    "Scrummaster", "Security Engineer", "Security Officer", "Service Manager",
-    "Software Architect", "Solution Architect", "Systeembeheerder", "Teamleider",
-    "Technisch Applicatiebeheerder", "Technisch helpdesk", "Tester", "Testmanager",
-    "UX/UI designer", "Werkplekbeheerder",
+# De twee specialisaties van NAAF. De functielijst hieronder wordt gebruikt voor
+# sollicitaties (max 3 functies) en om een opdracht een functiegebied en sector te geven.
+SECTOREN = {
+    "installatie-elektrotechniek": {
+        "naam": "Installatie- en elektrotechniek",
+        "kort": "Technisch personeel voor ontwerp, voorbereiding, uitvoering en service van installaties.",
+        "intro": "Van werkvoorbereiding en calculatie tot montage en service: NAAF zoekt technische professionals voor installatiebedrijven, adviesbureaus en bouwgerelateerde organisaties.",
+        "functies": [
+            "Werkvoorbereider", "Calculator", "Technisch tekenaar", "Serviceplanner",
+            "Elektromonteur", "Installatiemonteur", "Servicemonteur", "Electrical engineer",
+            "BIM-modelleur", "Technisch projectcoördinator",
+        ],
+    },
+    "industrie-onderhoud": {
+        "naam": "Industrie en onderhoud",
+        "kort": "Technisch personeel voor productie, onderhoud en storingen in de procesindustrie en maakindustrie.",
+        "intro": "Van onderhoud en storingsherstel tot proces en engineering: NAAF zoekt technische professionals voor de procesindustrie, de maakindustrie en technische diensten.",
+        "functies": [
+            "Onderhoudsmonteur", "Procesoperator A", "Procesoperator B", "Procesoperator C",
+            "Maintenance planner", "Maintenance engineer", "Medewerker technische dienst",
+            "Storingsmonteur", "Mechanical engineer", "CNC-operator", "Reliability engineer",
+            "E&I-technician",
+        ],
+    },
+}
+FUNCTIE_SECTOR = {f: s["naam"] for s in SECTOREN.values() for f in s["functies"]}
+FUNCTIES = sorted(FUNCTIE_SECTOR.keys(), key=str.lower)
+SECTOR_NAMEN = [s["naam"] for s in SECTOREN.values()]
+PRO_VAKGEBIEDEN = SECTOR_NAMEN + ["Beide specialisaties", "Anders"]
+CONTRACTVORMEN = ["ZZP", "Detachering", "Vaste aanstelling"]
+ERVARINGSNIVEAUS = ["Junior", "Medior", "Senior"]
+WERKVORMEN = ["Op locatie", "Hybride", "Remote"]
+EXTRA_KOLOMMEN = [
+    "sector", "contractvorm", "ervaringsniveau", "werkvorm", "ploegendienst",
+    "werktijden", "werkzaamheden_json", "certificaten_json",
+    "tarief_uur", "salaris_max", "uren_min",
 ]
+
+
+def sector_voor_functie(functie):
+    return FUNCTIE_SECTOR.get(functie, "")
+
+
+def _regels(tekst):
+    return [r.strip() for r in (tekst or "").splitlines() if r.strip()]
+
+
+def _getal(waarde):
+    """Leest een geheel getal uit een formulierveld; leeg of ongeldig wordt None."""
+    try:
+        n = int(str(waarde).strip())
+        return n if n >= 0 else None
+    except ValueError:
+        return None
+
+
+def lees_extra_velden(form):
+    """Leest de technische velden van het opdrachtformulier. De sector volgt uit de functie."""
+    ervaring = form.get("ervaringsniveau", "").strip()
+    werkvorm = form.get("werkvorm", "").strip()
+    ploeg = form.get("ploegendienst", "").strip()
+    return {
+        "sector": sector_voor_functie(form.get("functiegebied", "").strip()),
+        "contractvorm": ", ".join(c for c in form.getlist("contractvorm") if c in CONTRACTVORMEN),
+        "ervaringsniveau": ervaring if ervaring in ERVARINGSNIVEAUS else "",
+        "werkvorm": werkvorm if werkvorm in WERKVORMEN else "",
+        "ploegendienst": ploeg if ploeg in ("ja", "nee") else "",
+        "werktijden": form.get("werktijden", "").strip(),
+        "werkzaamheden_json": json.dumps(_regels(form.get("werkzaamheden", ""))),
+        "certificaten_json": json.dumps(_regels(form.get("certificaten", ""))),
+        "tarief_uur": _getal(form.get("tarief_uur", "")),
+        "salaris_max": _getal(form.get("salaris_max", "")),
+        "uren_min": _getal(form.get("uren_min", "")),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -203,130 +261,147 @@ def init_db():
 
         db.execute("ALTER TABLE opdrachten ADD COLUMN IF NOT EXISTS notities TEXT")
         db.execute("ALTER TABLE opdrachten ADD COLUMN IF NOT EXISTS sollicitatie_deadline TEXT")
+        for kolom in ("sector", "contractvorm", "ervaringsniveau", "werkvorm", "ploegendienst", "werktijden"):
+            db.execute(f"ALTER TABLE opdrachten ADD COLUMN IF NOT EXISTS {kolom} TEXT")
+        for kolom in ("tarief_uur", "salaris_max", "uren_min"):
+            db.execute(f"ALTER TABLE opdrachten ADD COLUMN IF NOT EXISTS {kolom} INTEGER")
+        for kolom in ("werkzaamheden_json", "certificaten_json"):
+            db.execute(f"ALTER TABLE opdrachten ADD COLUMN IF NOT EXISTS {kolom} TEXT NOT NULL DEFAULT '[]'")
 
         db.commit()
 
 
-def seed_dummy_opdrachten():
-    """Zet 3 voorbeeldopdrachten in de database, maar alleen als er nog geen
-    opdrachten bestaan — zo overschrijft dit nooit echte, ingevoerde opdrachten."""
+def voorbeeld_opdrachten():
+    vandaag = datetime.now(timezone.utc).date()
+
+    def dl(dagen):
+        return (vandaag + timedelta(days=dagen)).isoformat()
+
+    return [
+        {
+            "titel": "Werkvoorbereider Elektrotechniek utiliteitsbouw", "tarief_uur": 62, "uren_min": 36,
+            "functiegebied": "Werkvoorbereider", "locatie": "Utrecht", "werkvorm": "Op locatie",
+            "uren": "36-40 uur per week", "tarief_indicatie": "62", "startdatum": "Zo snel mogelijk",
+            "duur": "6 maanden, met optie tot verlenging", "sollicitatie_deadline": dl(21),
+            "contractvorm": "ZZP, Detachering", "ervaringsniveau": "Medior", "ploegendienst": "nee",
+            "werktijden": "Maandag tot en met vrijdag, dagdienst",
+            "samenvatting": "Bereid de elektrotechnische uitvoering van een utiliteitsproject voor, van tekeningen tot materiaalplanning.",
+            "omschrijving": "Voor een installatiebedrijf in de utiliteitsbouw zoeken we een werkvoorbereider elektrotechniek. Je vertaalt het ontwerp naar een uitvoerbare werkvoorbereiding en stemt af met monteurs, inkoop en de bouwplaats.\n\nJe werkt zelfstandig in een klein team en bent het aanspreekpunt voor de uitvoering.",
+            "werkzaamheden": ["Opstellen van werkpakketten, materiaallijsten en planning", "Controleren van tekeningen en schema's op uitvoerbaarheid", "Afstemmen met uitvoerders, inkoop en andere disciplines", "Bewaken van meer- en minderwerk"],
+            "eisen": ["Minimaal drie jaar ervaring als werkvoorbereider in de elektrotechniek", "Kennis van NEN 1010", "Je kunt tekeningen en installatieschema's lezen"],
+            "wensen": ["Ervaring met utiliteitsbouw", "Ervaring met Revit of AutoCAD"],
+            "certificaten": ["VCA basis", "NEN 3140 is een pre"],
+        },
+        {
+            "titel": "Servicemonteur Installatietechniek", "salaris_max": 3800, "uren_min": 40,
+            "functiegebied": "Servicemonteur", "locatie": "Regio Amersfoort", "werkvorm": "Op locatie",
+            "uren": "40 uur per week", "tarief_indicatie": "Salarisindicatie € 3.000 tot € 3.800 bruto per maand", "startdatum": "Binnen twee maanden",
+            "duur": "Vast of via detachering", "sollicitatie_deadline": dl(28),
+            "contractvorm": "Detachering, Vaste aanstelling", "ervaringsniveau": "Junior", "ploegendienst": "nee",
+            "werktijden": "Dagdienst, om de zes weken bereikbaarheidsdienst",
+            "samenvatting": "Onderhoud en storingen bij klanten in de regio, met een eigen servicebus.",
+            "omschrijving": "Je voert onderhoud en storingsherstel uit aan elektrotechnische en werktuigbouwkundige installaties bij zakelijke klanten in de regio.\n\nJe werkt zelfstandig, rapporteert digitaal en denkt mee over verbeteringen aan de installaties van de klant.",
+            "werkzaamheden": ["Preventief onderhoud uitvoeren", "Storingen opsporen en verhelpen", "Werkbonnen digitaal afhandelen"],
+            "eisen": ["Mbo 3 of 4 installatietechniek of elektrotechniek", "Rijbewijs B", "Woonachtig in of nabij de regio"],
+            "wensen": ["Eerste ervaring in servicewerk"],
+            "certificaten": ["VCA basis"],
+        },
+        {
+            "titel": "BIM-modelleur E-installaties", "uren_min": 32,
+            "functiegebied": "BIM-modelleur", "locatie": "Rotterdam", "werkvorm": "Hybride",
+            "uren": "32-40 uur per week", "tarief_indicatie": "In overleg", "startdatum": "1 januari",
+            "duur": "9 maanden", "sollicitatie_deadline": dl(30),
+            "contractvorm": "ZZP", "ervaringsniveau": "Medior", "ploegendienst": "nee",
+            "werktijden": "Flexibel, twee dagen per week op kantoor",
+            "samenvatting": "Modelleer elektrische installaties in Revit voor een utiliteitsproject in de ontwerpfase.",
+            "omschrijving": "Bij een technisch adviesbureau zoeken we een BIM-modelleur voor de elektrische installaties van een groot utiliteitsproject. Je werkt in een gezamenlijk Revit-model en levert tekeningen op volgens het BIM-protocol van het project.",
+            "werkzaamheden": ["Modelleren van kabeltracés, verdeelkasten en armaturen", "Clash detection en afstemming met andere disciplines", "Opleveren van tekeningen en modeldata"],
+            "eisen": ["Minimaal drie jaar ervaring met Revit MEP", "Ervaring met elektrotechnische installaties"],
+            "wensen": ["Ervaring met Navisworks"],
+            "certificaten": [],
+        },
+        {
+            "titel": "Onderhoudsmonteur Mechanisch procesindustrie", "salaris_max": 4100, "uren_min": 40,
+            "functiegebied": "Onderhoudsmonteur", "locatie": "Moerdijk", "werkvorm": "Op locatie",
+            "uren": "40 uur per week", "tarief_indicatie": "Salarisindicatie € 3.200 tot € 4.100 bruto per maand", "startdatum": "Zo snel mogelijk",
+            "duur": "12 maanden, met uitzicht op vast", "sollicitatie_deadline": dl(14),
+            "contractvorm": "Detachering, Vaste aanstelling", "ervaringsniveau": "Medior", "ploegendienst": "ja",
+            "werktijden": "Vijfploegendienst",
+            "samenvatting": "Preventief onderhoud en storingen aan pompen, compressoren en roterende apparatuur in een continubedrijf.",
+            "omschrijving": "Voor een bedrijf in de procesindustrie zoeken we een mechanisch onderhoudsmonteur. Je onderhoudt en repareert roterend materieel en draagt bij aan een veilige, betrouwbare productie.\n\nJe werkt in ploegendienst en stemt af met operators en de onderhoudsplanner.",
+            "werkzaamheden": ["Uitvoeren van preventief en correctief onderhoud", "Revisie van pompen en compressoren", "Rapporteren in het onderhoudssysteem"],
+            "eisen": ["Mbo 3 of 4 werktuigbouwkunde of equivalent", "Minimaal twee jaar ervaring in onderhoud in de industrie", "Bereid in ploegendienst te werken"],
+            "wensen": ["Ervaring met SAP PM"],
+            "certificaten": ["VCA VOL", "Verplicht: toegang tot het terrein na intake"],
+        },
+        {
+            "titel": "Maintenance Planner", "tarief_uur": 70, "uren_min": 36,
+            "functiegebied": "Maintenance planner", "locatie": "Geleen", "werkvorm": "Hybride",
+            "uren": "36-40 uur per week", "tarief_indicatie": "70", "startdatum": "Per direct",
+            "duur": "6 maanden, verlenging mogelijk", "sollicitatie_deadline": dl(18),
+            "contractvorm": "ZZP", "ervaringsniveau": "Senior", "ploegendienst": "nee",
+            "werktijden": "Dagdienst, deels thuiswerken mogelijk",
+            "samenvatting": "Plan en coördineer onderhoudswerkzaamheden en stops voor een productielocatie.",
+            "omschrijving": "Je plant het onderhoud van een grote productielocatie, bereidt werkpakketten voor en bewaakt de voortgang met aannemers en de eigen technische dienst. Je bent de schakel tussen productie, techniek en inkoop.",
+            "werkzaamheden": ["Opstellen van weekplanningen en stopplanningen", "Voorbereiden van werkpakketten en vergunningen", "Bewaken van backlog en budget"],
+            "eisen": ["Minimaal vijf jaar ervaring als onderhoudsplanner in de industrie", "Ervaring met SAP PM"],
+            "wensen": ["Ervaring met turnarounds", "Kennis van Prince2 of vergelijkbaar"],
+            "certificaten": ["VCA VOL"],
+        },
+        {
+            "titel": "Reliability Engineer", "uren_min": 32,
+            "functiegebied": "Reliability engineer", "locatie": "Botlek, Rotterdam", "werkvorm": "Hybride",
+            "uren": "32-40 uur per week", "tarief_indicatie": "In overleg", "startdatum": "1 februari",
+            "duur": "12 maanden", "sollicitatie_deadline": dl(35),
+            "contractvorm": "ZZP, Detachering", "ervaringsniveau": "Senior", "ploegendienst": "nee",
+            "werktijden": "Dagdienst",
+            "samenvatting": "Analyseer storingen en verhoog de betrouwbaarheid van kritische installaties.",
+            "omschrijving": "Je analyseert faalgedrag van kritische installaties, voert RCA's uit en vertaalt de uitkomsten naar een beter onderhoudsprogramma. Je werkt nauw samen met maintenance engineers en de operatie.",
+            "werkzaamheden": ["Root cause analyses uitvoeren", "Onderhoudsstrategieën opstellen en verbeteren", "Rapporteren van KPI's voor betrouwbaarheid"],
+            "eisen": ["Hbo of wo technische achtergrond", "Minimaal vijf jaar ervaring in reliability of maintenance engineering"],
+            "wensen": ["Ervaring met RCM of FMEA"],
+            "certificaten": ["Certified Reliability Engineer is een pre"],
+        },
+    ]
+
+
+def voeg_opdracht_toe(db, v, nu):
+    db.execute(
+        """
+        INSERT INTO opdrachten
+            (aangemaakt_op, titel, functiegebied, locatie, uren, tarief_indicatie,
+             startdatum, duur, samenvatting, omschrijving, eisen_json, wensen_json, actief,
+             notities, sollicitatie_deadline, sector, contractvorm, ervaringsniveau, werkvorm,
+             ploegendienst, werktijden, werkzaamheden_json, certificaten_json,
+             tarief_uur, salaris_max, uren_min)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, TRUE, %s, %s,
+                %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """,
+        (
+            nu, v["titel"], v["functiegebied"], v["locatie"], v["uren"], v["tarief_indicatie"],
+            v["startdatum"], v["duur"], v["samenvatting"], v["omschrijving"],
+            json.dumps(v["eisen"]), json.dumps(v["wensen"]),
+            "Voorbeeldopdracht. Zet op inactief of verwijder zodra je echte opdrachten hebt.",
+            v["sollicitatie_deadline"], sector_voor_functie(v["functiegebied"]), v["contractvorm"],
+            v["ervaringsniveau"], v["werkvorm"], v["ploegendienst"], v["werktijden"],
+            json.dumps(v["werkzaamheden"]), json.dumps(v["certificaten"]),
+            v.get("tarief_uur"), v.get("salaris_max"), v.get("uren_min"),
+        ),
+    )
+
+
+def seed_dummy_opdrachten(forceer=False):
+    """Zet voorbeeldopdrachten in de database, maar alleen als er nog geen opdrachten
+    bestaan (of als forceer=True, na een bewuste opruimactie door de beheerder)."""
     _require_database_url()
     with psycopg.connect(DATABASE_URL) as db:
-        count = db.execute("SELECT COUNT(*) FROM opdrachten").fetchone()[0]
-        if count > 0:
-            return
-
+        if not forceer:
+            count = db.execute("SELECT COUNT(*) FROM opdrachten").fetchone()[0]
+            if count > 0:
+                return
         nu = datetime.now(timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds")
-        vandaag = datetime.now(timezone.utc).date()
-        voorbeelden = [
-            {
-                "titel": "Testcoördinator Acceptatietesten",
-                "functiegebied": "Testmanager",
-                "locatie": "Utrecht (hybride)",
-                "uren": "32-40 uur per week",
-                "tarief_indicatie": "In overleg",
-                "startdatum": "Zo snel mogelijk",
-                "duur": "6 maanden, met optie tot verlenging",
-                "sollicitatie_deadline": (vandaag + timedelta(days=3)).isoformat(),
-                "samenvatting": "Coördineer de gebruikersacceptatietesten voor een bedrijfskritisch platform bij een opdrachtgever in de publieke sector.",
-                "omschrijving": (
-                    "Voor een opdrachtgever in de publieke sector zoeken we een ervaren testcoördinator "
-                    "die de gebruikersacceptatietesten (UAT) rond een bedrijfskritisch systeem in goede "
-                    "banen leidt.\n\n"
-                    "Je stelt zelfstandig een risicogerichte teststrategie op, stemt af met meerdere "
-                    "gebruikersgroepen en beheerders, en bewaakt de voortgang richting een zorgvuldige "
-                    "livegang. Je werkt nauw samen met de projectleider en rapporteert rechtstreeks aan "
-                    "de opdrachtgever."
-                ),
-                "eisen": [
-                    "Je hebt minimaal vijf jaar aantoonbare ervaring met testcoördinatie, waarvan aantoonbare ervaring met het organiseren en coördineren van gebruikersacceptatietesten.",
-                    "Je hebt aantoonbare ervaring met het zelfstandig opstellen en uitvoeren van een risicogerichte test- en acceptatieaanpak, inclusief scope, planning, prioritering, voortgang en rapportage.",
-                    "Je hebt aantoonbare ervaring met het coördineren van testen waarbij meerdere gebruikersgroepen, beheerders en andere stakeholders betrokken zijn en waarbij de inhoudelijke testen grotendeels door deze partijen worden uitgevoerd.",
-                ],
-                "wensen": [
-                    "Je beschikt over aantoonbare ervaring met bedrijfskritische systemen, continuïteitsrisico's en/of systemen met externe gebruikers of ontsluitingen.",
-                    "Je beschikt over aantoonbare ervaring met het inventariseren en structureren van een nog niet volledig bekende scope, afhankelijkheden, stakeholders en risico's.",
-                    "Je beschikt over aantoonbare ervaring met cloudmigraties, platformmigraties en/of datamigraties.",
-                    "Je beschikt over aantoonbare ervaring met risicomanagement.",
-                    "Je beschikt over aantoonbare ervaring met het opstellen en bewaken van testplanningen en het coördineren van meerdere parallelle testactiviteiten en gebruikersgroepen.",
-                    "Je beschikt over aantoonbare ervaring met het begeleiden en ondersteunen van key users en inhoudelijke experts bij het voorbereiden en uitvoeren van gebruikersacceptatietesten.",
-                ],
-            },
-            {
-                "titel": "Cloud Engineer Azure-migratie",
-                "functiegebied": "Cloud Engineer",
-                "locatie": "Amsterdam (hybride)",
-                "uren": "24-32 uur per week",
-                "tarief_indicatie": "In overleg",
-                "startdatum": "Per direct",
-                "duur": "4 maanden",
-                "sollicitatie_deadline": (vandaag + timedelta(days=6)).isoformat(),
-                "samenvatting": "Begeleid de migratie van on-premise infrastructuur naar Azure bij een groeiende scale-up.",
-                "omschrijving": (
-                    "Een groeiende scale-up migreert de komende maanden haar on-premise omgeving naar "
-                    "Azure. We zoeken een cloud engineer die deze migratie technisch trekt: van het "
-                    "opzetten van de doelarchitectuur tot het daadwerkelijk overzetten van workloads, "
-                    "met zo min mogelijk impact op de dagelijkse dienstverlening."
-                ),
-                "eisen": [
-                    "Je hebt aantoonbare ervaring met het opzetten en migreren van infrastructuur naar Microsoft Azure.",
-                    "Je hebt ervaring met infrastructure-as-code (bijvoorbeeld Terraform of Bicep) in een productieomgeving.",
-                ],
-                "wensen": [
-                    "Je hebt ervaring met het migreren van omgevingen die tijdens de migratie in gebruik blijven.",
-                    "Je hebt kennis van netwerkbeveiliging in een cloudomgeving.",
-                ],
-            },
-            {
-                "titel": "Frontend Ontwikkelaar React",
-                "functiegebied": "Frontend Ontwikkelaar",
-                "locatie": "Rotterdam (op locatie)",
-                "uren": "32-40 uur per week",
-                "tarief_indicatie": "In overleg",
-                "startdatum": "1 november",
-                "duur": "3 maanden, verlenging mogelijk",
-                "sollicitatie_deadline": (vandaag + timedelta(days=21)).isoformat(),
-                "samenvatting": "Bouw mee aan een nieuw klantportaal voor een financiële dienstverlener.",
-                "omschrijving": (
-                    "Voor een financiële dienstverlener bouwen we een nieuw klantportaal in React. "
-                    "Je sluit aan bij een bestaand ontwikkelteam en werkt aan herbruikbare componenten, "
-                    "toegankelijkheid en performance, in nauwe samenwerking met een UX-designer en "
-                    "backend-ontwikkelaars."
-                ),
-                "eisen": [
-                    "Je hebt minimaal drie jaar ervaring met het bouwen van productieklare applicaties in React.",
-                    "Je hebt ervaring met het werken volgens toegankelijkheidsrichtlijnen (WCAG).",
-                    "Je hebt ervaring met het samenwerken in een scrumteam.",
-                ],
-                "wensen": [],
-            },
-        ]
-
-        for v in voorbeelden:
-            db.execute(
-                """
-                INSERT INTO opdrachten
-                    (aangemaakt_op, titel, functiegebied, locatie, uren, tarief_indicatie,
-                     startdatum, duur, samenvatting, omschrijving, eisen_json, wensen_json, actief,
-                     sollicitatie_deadline)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, TRUE, %s)
-                """,
-                (
-                    nu,
-                    v["titel"],
-                    v["functiegebied"],
-                    v["locatie"],
-                    v["uren"],
-                    v["tarief_indicatie"],
-                    v["startdatum"],
-                    v["duur"],
-                    v["samenvatting"],
-                    v["omschrijving"],
-                    json.dumps(v["eisen"]),
-                    json.dumps(v["wensen"]),
-                    v["sollicitatie_deadline"],
-                ),
-            )
+        for v in voorbeeld_opdrachten():
+            voeg_opdracht_toe(db, v, nu)
         db.commit()
 
 
@@ -433,6 +508,49 @@ def bereken_deadline_info(deadline_str):
     return {"dagen": dagen, "kleur": kleur, "verstreken": dagen < 0}
 
 
+def haal_actieve_opdrachten(db, limiet=None):
+    """Alle open opdrachten, nieuwste eerst. Opdrachten waarvan de solliciteerdeadline
+    is verstreken worden niet meer getoond (automatisch gearchiveerd); opdrachten
+    zonder deadline blijven staan zolang ze actief zijn."""
+    rijen = db.execute("SELECT * FROM opdrachten WHERE actief ORDER BY id DESC").fetchall()
+    resultaat = []
+    for rij in rijen:
+        o = dict(rij)
+        o["deadline_info"] = bereken_deadline_info(o.get("sollicitatie_deadline"))
+        if o["deadline_info"] and o["deadline_info"]["verstreken"]:
+            continue
+        resultaat.append(o)
+        if limiet and len(resultaat) >= limiet:
+            break
+    return resultaat
+
+
+@app.template_filter("tarief_weergave")
+def tarief_weergave(waarde):
+    """Een kaal getal (bijv. '50') wordt '€ 50 per uur'. Alles wat de beheerder zelf
+    uitschrijft (bijv. 'In overleg' of '€80-95/uur') blijft ongewijzigd."""
+    tekst = (waarde or "").strip()
+    if tekst and tekst.replace(",", "").replace(".", "").isdigit():
+        return f"€ {tekst} per uur"
+    return tekst
+
+
+@app.context_processor
+def bedrijfsgegevens():
+    return {
+        "sectoren": SECTOREN,
+        "alle_functies": FUNCTIES,
+        "pro_vakgebieden": PRO_VAKGEBIEDEN,
+        "contractvormen": CONTRACTVORMEN,
+        "ervaringsniveaus": ERVARINGSNIVEAUS,
+        "werkvormen": WERKVORMEN,
+        "kvk_nummer": KVK_NUMMER,
+        "contact_telefoon": CONTACT_TELEFOON,
+        "contact_telefoon_href": "".join(c for c in CONTACT_TELEFOON if c.isdigit() or c == "+"),
+        "vestigingsplaats": VESTIGINGSPLAATS,
+    }
+
+
 def allowed_cv_file(filename: str) -> bool:
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_CV_EXTENSIONS
 
@@ -516,16 +634,23 @@ def ai_extract_opdracht(vacaturetekst: str) -> dict:
 
     functielijst = "\n".join(f"- {f}" for f in FUNCTIES)
 
-    prompt = f"""Je krijgt hieronder de tekst van een ICT-vacature/opdracht (bijvoorbeeld van een
-inhuurplatform zoals Flextender, of rechtstreeks van een bedrijf). Haal hier de gegevens uit
+    prompt = f"""Je krijgt hieronder de tekst van een technische vacature of opdracht (installatie- en elektrotechniek, of industrie en onderhoud;
+bijvoorbeeld van een inhuurplatform of rechtstreeks van een bedrijf). Haal hier de gegevens uit
 en geef ZE UITSLUITEND terug als geldig JSON-object, zonder uitleg, zonder markdown-codeblok,
 precies met deze sleutels:
 
 {{
-  "titel": "korte functietitel, bijv. Functioneel Beheerder Corsa",
+  "titel": "korte functietitel, bijv. Werkvoorbereider Elektrotechniek",
   "functiegebied": "kies het EEN BESTE passende item, EXACT overgenomen, uit deze lijst: {functielijst}",
   "locatie": "regio/plaats, voeg (hybride) toe als hybride werken mogelijk is, anders (op locatie)",
   "uren": "bijv. '36 uur per week'",
+  "contractvorm": "lijst, gescheiden door komma's, alleen uit: ZZP, Detachering, Vaste aanstelling. Leeg als niet vermeld",
+  "ervaringsniveau": "EXACT een van: Junior, Medior, Senior. Leeg als niet af te leiden",
+  "werkvorm": "EXACT een van: Op locatie, Hybride, Remote. Leeg als niet vermeld",
+  "ploegendienst": "'ja' of 'nee'. Leeg als niet vermeld",
+  "werktijden": "bijv. 'Dagdienst' of 'Vijfploegendienst'. Leeg als niet vermeld",
+  "werkzaamheden": ["array van strings met de belangrijkste werkzaamheden"],
+  "certificaten": ["array van strings met gevraagde certificaten, zoals VCA, NEN 3140 of BEI. Leeg als niet vermeld"],
   "startdatum": "bijv. '1 oktober 2026', of 'Zo snel mogelijk' als dat niet concreet vermeld staat",
   "duur": "bijv. '3 maanden, geen verlenging' — leid dit af uit start- en einddatum indien nodig",
   "samenvatting": "één pakkende zin (max. ~20 woorden) die de opdracht samenvat voor een overzichtspagina",
@@ -587,6 +712,13 @@ Brontekst:
         "omschrijving": str(data.get("omschrijving", "") or ""),
         "eisen": [str(e) for e in (data.get("eisen") or []) if str(e).strip()],
         "wensen": [str(w) for w in (data.get("wensen") or []) if str(w).strip()],
+        "contractvorm": ", ".join(c for c in CONTRACTVORMEN if c.lower() in str(data.get("contractvorm", "")).lower()),
+        "ervaringsniveau": str(data.get("ervaringsniveau", "") or "") if str(data.get("ervaringsniveau", "")) in ERVARINGSNIVEAUS else "",
+        "werkvorm": str(data.get("werkvorm", "") or "") if str(data.get("werkvorm", "")) in WERKVORMEN else "",
+        "ploegendienst": str(data.get("ploegendienst", "") or "").lower() if str(data.get("ploegendienst", "")).lower() in ("ja", "nee") else "",
+        "werktijden": str(data.get("werktijden", "") or ""),
+        "werkzaamheden": [str(w) for w in (data.get("werkzaamheden") or []) if str(w).strip()],
+        "certificaten": [str(c) for c in (data.get("certificaten") or []) if str(c).strip()],
     }
 
 
@@ -596,7 +728,21 @@ Brontekst:
 
 @app.route("/")
 def index():
-    return render_template("index.html", contact_email=CONTACT_EMAIL)
+    # De homepage moet ook werken als de database even niet bereikbaar is.
+    try:
+        nieuwste_opdrachten = haal_actieve_opdrachten(get_db(), limiet=3)
+    except Exception:
+        app.logger.exception("Nieuwste opdrachten ophalen mislukt")
+        nieuwste_opdrachten = []
+    return render_template(
+        "index.html", contact_email=CONTACT_EMAIL, nieuwste_opdrachten=nieuwste_opdrachten
+    )
+
+
+@app.route("/healthz")
+def healthz():
+    """Lichte check zonder database, bedoeld voor Render health checks en uptime-pings."""
+    return "ok", 200
 
 
 @app.route("/contact/bedrijf", methods=["POST"])
@@ -761,7 +907,7 @@ def contact_professional():
     db.commit()
 
     notify_body = (
-        "Nieuwe aanmelding van een ICT-professional via naafdetachering.nl\n\n"
+        "Nieuwe aanmelding van een technische professional via naafdetachering.nl\n\n"
         f"Naam: {naam}\n"
         f"E-mail: {email}\n"
         f"Telefoon: {telefoon or '-'}\n"
@@ -793,18 +939,79 @@ def contact_professional():
     return redirect(url_for("index") + "#professionals")
 
 
+@app.route("/specialisaties/<slug>")
+def sector_pagina(slug):
+    sector = SECTOREN.get(slug)
+    if sector is None:
+        abort(404)
+    try:
+        opdrachten = [
+            o for o in haal_actieve_opdrachten(get_db()) if o.get("sector") == sector["naam"]
+        ][:3]
+    except Exception:
+        app.logger.exception("Opdrachten voor sectorpagina ophalen mislukt")
+        opdrachten = []
+    return render_template(
+        "sector.html", sector=sector, slug=slug, opdrachten=opdrachten, contact_email=CONTACT_EMAIL
+    )
+
+
+@app.route("/over-naaf")
+def over_naaf():
+    return render_template("over_naaf.html", contact_email=CONTACT_EMAIL)
+
+
+@app.route("/contact")
+def contact_pagina():
+    return render_template("contact.html", contact_email=CONTACT_EMAIL)
+
+
 @app.route("/opdrachten")
 def opdrachten_lijst():
-    db = get_db()
-    rijen = db.execute(
-        "SELECT * FROM opdrachten WHERE actief ORDER BY id DESC"
-    ).fetchall()
-    opdrachten_verwerkt = []
-    for o in rijen:
-        o = dict(o)
-        o["deadline_info"] = bereken_deadline_info(o.get("sollicitatie_deadline"))
-        opdrachten_verwerkt.append(o)
-    return render_template("opdrachten.html", opdrachten=opdrachten_verwerkt, contact_email=CONTACT_EMAIL)
+    alle = haal_actieve_opdrachten(get_db())
+    filters = {
+        k: request.args.get(k, "").strip()
+        for k in ("q", "functie", "sector", "locatie", "contractvorm", "ervaring", "werkvorm", "ploegendienst",
+                  "min_tarief", "min_salaris", "max_uren")
+    }
+
+    def past(o):
+        if filters["q"]:
+            hooi = " ".join(str(o.get(k) or "") for k in ("titel", "samenvatting", "omschrijving", "functiegebied", "locatie")).lower()
+            if filters["q"].lower() not in hooi:
+                return False
+        if filters["functie"] and o.get("functiegebied") != filters["functie"]:
+            return False
+        if filters["sector"] and o.get("sector") != filters["sector"]:
+            return False
+        if filters["locatie"] and o.get("locatie") != filters["locatie"]:
+            return False
+        if filters["contractvorm"] and filters["contractvorm"] not in (o.get("contractvorm") or ""):
+            return False
+        if filters["ervaring"] and o.get("ervaringsniveau") != filters["ervaring"]:
+            return False
+        if filters["werkvorm"] and o.get("werkvorm") != filters["werkvorm"]:
+            return False
+        if filters["ploegendienst"] and o.get("ploegendienst") != filters["ploegendienst"]:
+            return False
+        # Numerieke filters: opdrachten zonder dat gegeven vallen af zodra je erop filtert.
+        mt, ms, mu = (_getal(filters[k]) for k in ("min_tarief", "min_salaris", "max_uren"))
+        if mt is not None and (o.get("tarief_uur") or 0) < mt:
+            return False
+        if ms is not None and (o.get("salaris_max") or 0) < ms:
+            return False
+        if mu is not None and (o.get("uren_min") is None or o["uren_min"] > mu):
+            return False
+        return True
+
+    return render_template(
+        "opdrachten.html",
+        opdrachten=[o for o in alle if past(o)],
+        locaties=sorted({o["locatie"] for o in alle if o.get("locatie")}),
+        filters=filters,
+        filters_actief=any(filters.values()),
+        contact_email=CONTACT_EMAIL,
+    )
 
 
 @app.route("/opdrachten/<int:opdracht_id>")
@@ -818,12 +1025,16 @@ def opdracht_detail(opdracht_id):
 
     eisen = json.loads(opdracht["eisen_json"])
     wensen = json.loads(opdracht["wensen_json"])
+    werkzaamheden = json.loads(opdracht["werkzaamheden_json"] or "[]")
+    certificaten = json.loads(opdracht["certificaten_json"] or "[]")
     deadline_info = bereken_deadline_info(opdracht["sollicitatie_deadline"])
     return render_template(
         "opdracht_detail.html",
         opdracht=opdracht,
         eisen=eisen,
         wensen=wensen,
+        werkzaamheden=werkzaamheden,
+        certificaten=certificaten,
         deadline_info=deadline_info,
         functies=FUNCTIES,
         max_functies=MAX_FUNCTIES,
@@ -1125,6 +1336,7 @@ def admin_opdracht_nieuw():
 
         eisen = [regel.strip() for regel in eisen_ruw.splitlines() if regel.strip()]
         wensen = [regel.strip() for regel in wensen_ruw.splitlines() if regel.strip()]
+        extra = lees_extra_velden(request.form)
 
         if not all([titel, functiegebied, samenvatting, omschrijving]) or not eisen:
             flash("Vul in elk geval titel, functiegebied, samenvatting, omschrijving en minimaal één eis in.", "admin-error")
@@ -1136,14 +1348,18 @@ def admin_opdracht_nieuw():
             INSERT INTO opdrachten
                 (aangemaakt_op, titel, functiegebied, locatie, uren, tarief_indicatie,
                  startdatum, duur, samenvatting, omschrijving, eisen_json, wensen_json, actief,
-                 notities, sollicitatie_deadline)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, TRUE, %s, %s)
+                 notities, sollicitatie_deadline, sector, contractvorm, ervaringsniveau, werkvorm,
+                 ploegendienst, werktijden, werkzaamheden_json, certificaten_json,
+                 tarief_uur, salaris_max, uren_min)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, TRUE, %s, %s,
+                    %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
             (
                 datetime.now(timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds"),
                 titel, functiegebied, locatie, uren, tarief_indicatie,
                 startdatum, duur, samenvatting, omschrijving,
                 json.dumps(eisen), json.dumps(wensen), notities, sollicitatie_deadline,
+                *[extra[k] for k in EXTRA_KOLOMMEN],
             ),
         )
         db.commit()
@@ -1178,6 +1394,7 @@ def admin_opdracht_wijzigen(opdracht_id):
 
         eisen = [regel.strip() for regel in eisen_ruw.splitlines() if regel.strip()]
         wensen = [regel.strip() for regel in wensen_ruw.splitlines() if regel.strip()]
+        extra = lees_extra_velden(request.form)
 
         if not all([titel, functiegebied, samenvatting, omschrijving]) or not eisen:
             flash("Vul in elk geval titel, functiegebied, samenvatting, omschrijving en minimaal één eis in.", "admin-error")
@@ -1188,13 +1405,17 @@ def admin_opdracht_wijzigen(opdracht_id):
             UPDATE opdrachten SET
                 titel = %s, functiegebied = %s, locatie = %s, uren = %s, tarief_indicatie = %s,
                 startdatum = %s, duur = %s, samenvatting = %s, omschrijving = %s,
-                eisen_json = %s, wensen_json = %s, notities = %s, sollicitatie_deadline = %s
+                eisen_json = %s, wensen_json = %s, notities = %s, sollicitatie_deadline = %s,
+                sector = %s, contractvorm = %s, ervaringsniveau = %s, werkvorm = %s,
+                ploegendienst = %s, werktijden = %s, werkzaamheden_json = %s, certificaten_json = %s,
+                tarief_uur = %s, salaris_max = %s, uren_min = %s
             WHERE id = %s
             """,
             (
                 titel, functiegebied, locatie, uren, tarief_indicatie,
                 startdatum, duur, samenvatting, omschrijving,
-                json.dumps(eisen), json.dumps(wensen), notities, sollicitatie_deadline, opdracht_id,
+                json.dumps(eisen), json.dumps(wensen), notities, sollicitatie_deadline,
+                *[extra[k] for k in EXTRA_KOLOMMEN], opdracht_id,
             ),
         )
         db.commit()
@@ -1205,6 +1426,8 @@ def admin_opdracht_wijzigen(opdracht_id):
         **dict(opdracht),
         "eisen": json.loads(opdracht["eisen_json"]),
         "wensen": json.loads(opdracht["wensen_json"]),
+        "werkzaamheden": json.loads(opdracht["werkzaamheden_json"] or "[]"),
+        "certificaten": json.loads(opdracht["certificaten_json"] or "[]"),
     }
     return render_template(
         "admin_opdracht_form.html", functies=FUNCTIES, voorinvulling=voorinvulling,
@@ -1247,6 +1470,64 @@ def admin_opdracht_toggle(opdracht_id):
     db.execute("UPDATE opdrachten SET actief = NOT actief WHERE id = %s", (opdracht_id,))
     db.commit()
     return redirect(url_for("admin_dashboard"))
+
+
+@app.route("/admin/ict-opruimen", methods=["GET", "POST"])
+@admin_required
+def admin_ict_opruimen():
+    """Eenmalige opruiming na de herpositionering: verwijdert opdrachten (met sollicitaties)
+    die niet bij de technische functielijst horen en zet technische voorbeeldopdrachten klaar.
+    Toont eerst precies wat er verdwijnt; verwijderen gebeurt pas na bevestiging."""
+    db = get_db()
+    oud = [
+        dict(r) for r in db.execute(
+            """
+            SELECT o.id, o.titel, o.functiegebied,
+                   (SELECT COUNT(*) FROM sollicitaties s WHERE s.opdracht_id = o.id) AS aantal_sollicitaties
+            FROM opdrachten o ORDER BY o.id
+            """
+        ).fetchall()
+        if r["functiegebied"] not in FUNCTIES
+    ]
+    professionals = db.execute(
+        "SELECT id, naam, vakgebied FROM professional_aanmeldingen ORDER BY id"
+    ).fetchall()
+
+    if request.method == "POST":
+        if request.form.get("bevestiging", "").strip().upper() != "VERWIJDER":
+            flash("Typ VERWIJDER om te bevestigen. Er is niets verwijderd.", "admin-error")
+            return redirect(url_for("admin_ict_opruimen"))
+        ids = [o["id"] for o in oud]
+        verwijderde_bestanden = []
+        if ids:
+            for r in db.execute(
+                "SELECT cv_bestandsnaam FROM sollicitaties WHERE opdracht_id = ANY(%s)", (ids,)
+            ).fetchall():
+                verwijderde_bestanden.append(r["cv_bestandsnaam"])
+            db.execute("DELETE FROM sollicitaties WHERE opdracht_id = ANY(%s)", (ids,))
+            db.execute("DELETE FROM opdrachten WHERE id = ANY(%s)", (ids,))
+        if request.form.get("ook_professionals") == "ja":
+            for r in db.execute(
+                "SELECT cv_bestandsnaam, profielfoto_bestandsnaam FROM professional_aanmeldingen"
+            ).fetchall():
+                verwijderde_bestanden += [r["cv_bestandsnaam"], r["profielfoto_bestandsnaam"]]
+            db.execute("DELETE FROM professional_aanmeldingen")
+        db.commit()
+        for naam in verwijderde_bestanden:
+            if naam:
+                try:
+                    os.remove(os.path.join(UPLOAD_FOLDER, naam))
+                except OSError:
+                    pass
+        heeft_technisch = db.execute(
+            "SELECT COUNT(*) AS n FROM opdrachten WHERE functiegebied = ANY(%s)", (FUNCTIES,)
+        ).fetchone()["n"]
+        if heeft_technisch == 0:
+            seed_dummy_opdrachten(forceer=True)
+        flash(f"Opgeruimd: {len(ids)} oude opdracht(en) verwijderd. Technische voorbeeldopdrachten staan klaar.", "admin-success")
+        return redirect(url_for("admin_dashboard"))
+
+    return render_template("admin_ict_opruimen.html", oud=oud, professionals=professionals)
 
 
 @app.route("/admin/aanvragen")

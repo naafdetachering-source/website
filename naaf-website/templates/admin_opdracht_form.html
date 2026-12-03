@@ -20,7 +20,7 @@
       {% if modus != 'wijzigen' %}
       <div class="ai-fill-box">
         <h3 style="font-size:1.05rem; margin-bottom:6px;">Automatisch invullen met AI</h3>
-        <p class="form-note" style="margin:0 0 14px;">Plak de vacaturetekst hieronder, of upload de pdf (bijv. van Flextender). De velden worden dan zo goed mogelijk voorgevuld. Controleer alles en vul zelf het tarief in.</p>
+        <p class="form-note" style="margin:0 0 14px;">Plak de vacaturetekst hieronder, of upload de pdf . De velden worden dan zo goed mogelijk voorgevuld. Controleer alles en vul zelf het tarief in.</p>
 
         <form class="intake-form" method="post" enctype="multipart/form-data" action="{{ url_for('admin_opdracht_ai_invullen') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -87,6 +87,74 @@
           <label for="o-deadline">Sollicitatiedeadline <span class="optional">(optioneel, maar sterk aanbevolen)</span></label>
           <p class="form-note" style="margin:0 0 8px;">Tot wanneer kunnen professionals solliciteren? Verschijnt ook op de opdracht zelf en in je dashboard-overzicht.</p>
           <input id="o-deadline" name="sollicitatie_deadline" type="date" value="{{ voorinvulling.sollicitatie_deadline if voorinvulling else '' }}">
+        </div>
+
+        <div class="field">
+          <label>Toegestane contractvorm</label>
+          <div class="form-row" style="margin-top:6px;">
+            {% for c in contractvormen %}
+              <label class="functie-option" style="border:1.5px solid var(--line); border-radius:var(--radius-s); padding:10px 14px;">
+                <input type="checkbox" name="contractvorm" value="{{ c }}" style="width:auto;" {{ 'checked' if voorinvulling and c in (voorinvulling.contractvorm or '') else '' }}> <span>{{ c }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="o-ervaring">Ervaringsniveau <span class="optional">(optioneel)</span></label>
+            <select id="o-ervaring" name="ervaringsniveau">
+              <option value="">Niet gespecificeerd</option>
+              {% for e in ervaringsniveaus %}<option value="{{ e }}" {{ 'selected' if voorinvulling and voorinvulling.ervaringsniveau == e else '' }}>{{ e }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="o-werkvorm">Werkvorm <span class="optional">(optioneel)</span></label>
+            <select id="o-werkvorm" name="werkvorm">
+              <option value="">Niet gespecificeerd</option>
+              {% for w in werkvormen %}<option value="{{ w }}" {{ 'selected' if voorinvulling and voorinvulling.werkvorm == w else '' }}>{{ w }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="o-ploeg">Ploegendienst <span class="optional">(optioneel)</span></label>
+            <select id="o-ploeg" name="ploegendienst">
+              <option value="">Niet gespecificeerd</option>
+              <option value="ja" {{ 'selected' if voorinvulling and voorinvulling.ploegendienst == 'ja' else '' }}>Ja</option>
+              <option value="nee" {{ 'selected' if voorinvulling and voorinvulling.ploegendienst == 'nee' else '' }}>Nee</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="o-werktijden">Werktijden <span class="optional">(optioneel)</span></label>
+            <input id="o-werktijden" name="werktijden" type="text" placeholder="Bijv. Dagdienst of vijfploegendienst" value="{{ voorinvulling.werktijden if voorinvulling and voorinvulling.werktijden else '' }}">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="o-tarief-uur">Uurtarief in euro <span class="optional">(optioneel, voor filteren)</span></label>
+            <input id="o-tarief-uur" name="tarief_uur" type="number" min="0" value="{{ voorinvulling.tarief_uur if voorinvulling and voorinvulling.tarief_uur is not none else '' }}">
+          </div>
+          <div class="field">
+            <label for="o-salaris">Salaris bruto per maand, hoogste bedrag <span class="optional">(optioneel)</span></label>
+            <input id="o-salaris" name="salaris_max" type="number" min="0" value="{{ voorinvulling.salaris_max if voorinvulling and voorinvulling.salaris_max is not none else '' }}">
+          </div>
+          <div class="field">
+            <label for="o-uren-min">Uren per week, minimaal <span class="optional">(optioneel)</span></label>
+            <input id="o-uren-min" name="uren_min" type="number" min="0" max="60" value="{{ voorinvulling.uren_min if voorinvulling and voorinvulling.uren_min is not none else '' }}">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="o-werkzaamheden">Werkzaamheden <span class="optional">(optioneel, één per regel)</span></label>
+          <textarea id="o-werkzaamheden" name="werkzaamheden" style="min-height:100px;">{{ voorinvulling.werkzaamheden|join('\n') if voorinvulling else '' }}</textarea>
+        </div>
+
+        <div class="field">
+          <label for="o-certificaten">Certificaten <span class="optional">(optioneel, één per regel, bijv. VCA, NEN 3140)</span></label>
+          <textarea id="o-certificaten" name="certificaten" style="min-height:80px;">{{ voorinvulling.certificaten|join('\n') if voorinvulling else '' }}</textarea>
         </div>
 
         <div class="field">

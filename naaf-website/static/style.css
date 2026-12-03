@@ -1055,3 +1055,37 @@ a.job-row:hover{background:var(--paper);}
   .profile-card{padding:20px;}
 }
 .field .tag-input-box .tag-input-field{border:none;outline:none;padding:6px 4px;width:auto;flex:1;min-width:120px;background:transparent;}
+
+
+/* ---------- FASE 1: navigatie met submenu, sectorkaarten, filters ---------- */
+nav.links{gap:24px;}
+nav.links a{font-size:0.92rem;}
+.nav-group{position:relative;}
+.nav-sub{display:none;position:absolute;top:100%;left:-12px;min-width:270px;background:#fff;border:1px solid var(--line);border-radius:var(--radius-s);box-shadow:0 12px 24px rgba(18,20,28,0.08);padding:8px;z-index:30;}
+.nav-group:hover .nav-sub,.nav-group:focus-within .nav-sub{display:block;}
+nav.links .nav-sub a{display:block;padding:10px 12px;border-radius:6px;white-space:nowrap;}
+nav.links .nav-sub a:hover{background:var(--blue-tint);}
+
+.sector-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;}
+.sector-card{border:1px solid var(--line);border-radius:var(--radius-s);padding:32px;display:flex;flex-direction:column;gap:14px;}
+.sector-card.sector-blue{background:var(--blue-tint);}
+.sector-card.sector-amber{background:var(--amber-tint);}
+.sector-card h3{font-size:1.4rem;margin:0;}
+.sector-card p{color:var(--ink-soft);margin:0;}
+.sector-functies{list-style:none;padding:0;margin:4px 0 8px;display:flex;flex-wrap:wrap;gap:8px;}
+.sector-functies li{background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:0.86rem;}
+.sector-functies-groot li{font-size:0.95rem;padding:8px 16px;}
+.sector-functies-groot a{text-decoration:none;color:var(--ink);}
+.sector-card .btn{align-self:flex-start;margin-top:auto;}
+
+.filter-bar .filter-zoek{flex:1 1 260px;padding:9px 12px;border-radius:var(--radius-s);border:1.5px solid var(--line);font-family:'Inter',sans-serif;font-size:0.9rem;background:#fff;}
+.job-bekijk{display:inline-block;margin-top:10px;font-weight:600;font-size:0.9rem;color:var(--blue-deep);}
+
+@media (max-width: 960px){
+  .sector-grid{grid-template-columns:minmax(0,1fr);}
+  header.site.menu-open nav.links .nav-group > a{display:block;padding:14px 0;font-size:1.05rem;color:var(--ink);border-bottom:1px solid var(--line);}
+  header.site.menu-open .nav-sub{display:block;position:static;border:0;box-shadow:none;padding:0 0 0 16px;min-width:0;background:transparent;}
+  header.site.menu-open nav.links .nav-sub a{padding:12px 0;font-size:1rem;color:var(--ink);border-bottom:1px solid var(--line);border-radius:0;white-space:normal;}
+}
+
+.filter-bar .filter-getal{width:170px;padding:9px 12px;border-radius:var(--radius-s);border:1.5px solid var(--line);font-family:'Inter',sans-serif;font-size:0.9rem;background:#fff;}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Contact | Naaf{% endblock %}
+{% block content %}
+  <section style="padding-top:64px; padding-bottom:72px;">
+    <div class="wrap" style="max-width:760px;">
+      <div class="section-head">
+        <h2>Contact</h2>
+        <p>Een vraag over een opdracht of over inschrijven? We reageren persoonlijk.</p>
+      </div>
+      <p style="margin-bottom:8px;">E-mail: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>
+      {% if contact_telefoon %}<p style="margin-bottom:8px;">Telefoon: <a href="tel:{{ contact_telefoon_href }}">{{ contact_telefoon }}</a></p>{% endif %}
+      {% if vestigingsplaats %}<p style="margin-bottom:8px;">Vestiging: {{ vestigingsplaats }}</p>{% endif %}
+      <p style="margin-top:28px;">
+        <a href="{{ url_for('index') }}#bedrijven" class="btn btn-blue">Ik zoek een professional</a>
+        <a href="{{ url_for('index') }}#professionals" class="btn btn-ghost-light" style="margin-left:8px;">Ik ben professional</a>
+      </p>
+    </div>
+  </section>
+{% endblock %}
