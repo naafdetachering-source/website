@@ -2,21 +2,22 @@
 {% block title %}Voor professionals | naaf{% endblock %}
 {% block content %}
 
-  <section class="dual" style="padding:0;">
-    <div class="dual-grid dual-single">
+  <section class="intake-page">
+    <div class="dual-grid dual-single intake-centered">
 
       <!-- PROFESSIONALS -->
-      <div class="dual-panel pros" id="professionals">
+      <div class="dual-panel pros intake-card" id="professionals">
         <span class="dual-kicker">Voor professionals</span>
-        <h3>Niet actief op zoek, maar wel benieuwd naar nieuwe kansen?</h3>
-        <p class="intro">Laat vrijblijvend je gegevens achter. naaf houdt je op de hoogte van technische opdrachten die aansluiten bij jouw ervaring, beschikbaarheid en ambities. Jij bepaalt zelf wanneer je interesse hebt.</p>
+        <h1 class="intake-heading">Meld je aan als technisch professional</h1>
+        <p class="intro">Ook als je niet actief zoekt: laat vrijblijvend je gegevens achter. We zoeken opdrachten die passen bij jouw ervaring, beschikbaarheid en ambities.</p>
         <ul class="dual-list">
-          <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Opdrachten die aansluiten op jouw skills en ambities</li>
-          <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Rechtstreeks contact met de opdrachtgever, geen ruis</li>
-          <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Eerlijke tarieven en heldere voorwaarden, vooraf</li>
+          <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Opdrachten die aansluiten op jouw vakkennis en ambities</li>
+          <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Persoonlijke begeleiding tijdens het proces</li>
+          <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Heldere afspraken en voorwaarden vooraf</li>
           <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Jij bepaalt welke opdrachten bij je passen</li>
         </ul>
 
+        <div class="intake-form-head"><h2>Jouw gegevens</h2><p>Vul de gegevens hieronder in. Velden met (optioneel) mag je leeg laten.</p></div>
         {% with messages = get_flashed_messages(with_categories=true, category_filter=['professional-success','professional-error']) %}
           {% for category, message in messages %}
             <div class="flash {{ 'success' if category == 'professional-success' else 'error' }}">{{ message }}</div>
@@ -29,22 +30,22 @@
           <div class="form-row">
             <div class="field">
               <label for="p-naam">Volledige naam</label>
-              <input id="p-naam" name="naam" type="text" required>
+              <input id="p-naam" name="naam" type="text" autocomplete="name" maxlength="150" required>
             </div>
             <div class="field">
               <label for="p-email">E-mailadres</label>
-              <input id="p-email" name="email" type="email" required>
+              <input id="p-email" name="email" type="email" autocomplete="email" maxlength="254" required>
             </div>
           </div>
 
           <div class="form-row">
             <div class="field">
               <label for="p-telefoon">Telefoonnummer</label>
-              <input id="p-telefoon" name="telefoon" type="tel" required>
+              <input id="p-telefoon" name="telefoon" type="tel" autocomplete="tel" maxlength="40" required>
             </div>
             <div class="field">
               <label for="p-woonplaats">Regio of woonplaats</label>
-              <input id="p-woonplaats" name="woonplaats" type="text" placeholder="Bijv. Utrecht" required>
+              <input id="p-woonplaats" name="woonplaats" type="text" autocomplete="address-level2" maxlength="150" placeholder="Bijv. Utrecht" required>
             </div>
           </div>
 
@@ -63,8 +64,8 @@
           </div>
 
           <div class="field">
-            <label>Wat voor werk zoek je?</label>
-            <div class="form-row" style="margin-top:6px;">
+            <fieldset class="intake-choice"><legend>Wat voor werk zoek je?</legend>
+            <div class="form-row intake-contract-options">
               <label class="functie-option" style="border:1.5px solid var(--line); border-radius:var(--radius-s); padding:10px 14px;">
                 <input type="radio" name="voorkeur" value="zzp" style="width:auto;"> <span>Alleen zzp-opdrachten</span>
               </label>
@@ -75,6 +76,7 @@
                 <input type="radio" name="voorkeur" value="beide" checked style="width:auto;"> <span>Beide, maakt niet uit</span>
               </label>
             </div>
+            </fieldset>
           </div>
 
           <div class="field">
@@ -89,7 +91,7 @@
             <div class="form-row" style="margin-top:16px;">
               <div class="field">
                 <label for="p-linkedin">LinkedIn <span class="optional">(optioneel)</span></label>
-                <input id="p-linkedin" name="linkedin" type="url" placeholder="https://www.linkedin.com/in/naam">
+                <input id="p-linkedin" name="linkedin" type="url" maxlength="500" placeholder="https://www.linkedin.com/in/naam">
               </div>
               <div class="field">
                 <label for="p-ervaring">Jaren ervaring <span class="optional">(optioneel)</span></label>
@@ -114,16 +116,17 @@
             <div class="form-row">
               <div class="field">
                 <label for="p-wachtwoord">Wachtwoord <span class="optional">(optioneel, om later in te loggen)</span></label>
-                <input id="p-wachtwoord" name="wachtwoord" type="password" minlength="8">
+                <input id="p-wachtwoord" name="wachtwoord" type="password" autocomplete="new-password" minlength="8">
                 <p class="form-note" style="margin:2px 0 0;">Minimaal 8 tekens. Zonder wachtwoord ben je ook gewoon aangemeld.</p>
               </div>
               <div class="field">
                 <label for="p-wachtwoord-bevestig">Wachtwoord bevestigen</label>
-                <input id="p-wachtwoord-bevestig" name="wachtwoord_bevestig" type="password" minlength="8">
+                <input id="p-wachtwoord-bevestig" name="wachtwoord_bevestig" type="password" autocomplete="new-password" minlength="8">
               </div>
             </div>
           </details>
 
+          <p class="form-privacy">We gebruiken je gegevens om je aanvraag te behandelen en contact met je op te nemen. Lees onze <a href="{{ url_for('privacy') }}">privacyverklaring</a>.</p>
           <button type="submit" class="btn btn-amber">Meld je aan als professional</button>
           <p class="form-note">Liever direct mailen? Stuur je gegevens naar <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>. Al aangemeld? <a href="{{ url_for('admin_login') }}">Log hier in</a>.</p>
         </form>

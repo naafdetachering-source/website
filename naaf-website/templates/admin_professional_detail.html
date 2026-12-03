@@ -18,6 +18,7 @@
             <p style="margin:4px 0 0;">{{ professional.vakgebied }}{% if professional.woonplaats %} · {{ professional.woonplaats }}{% endif %}</p>
           </div>
         </div>
+        <a class="btn btn-blue" href="{{ url_for('workflow.admin_preferences',professional_id=professional.id) }}">Hotlist &amp; voorkeuren</a>
         <form method="post" action="{{ url_for('admin_professional_verwijderen', professional_id=professional.id) }}" onsubmit="return confirm('Deze aanmelding definitief verwijderen?');">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="btn btn-outline">Verwijderen</button>
@@ -33,7 +34,7 @@
           {% if professional.ervaring %}<span><strong>Ervaring:</strong> {{ professional.ervaring }}</span>{% endif %}
           {% if professional.beschikbaarheid %}<span><strong>Beschikbaar vanaf:</strong> {{ professional.beschikbaarheid }}</span>{% endif %}
           <span><strong>Aangemeld op:</strong> {{ professional.aangemaakt_op }}</span>
-          <span><strong>Kan inloggen:</strong> {{ 'Ja' if professional.wachtwoord_hash else 'Nee (geen account aangemaakt)' }}</span>
+          <span><strong>Kan inloggen:</strong> {{ 'Ja' if professional.has_account else 'Nee (geen account aangemaakt)' }}</span>
         </div>
         {% if professional.tags %}
           <div class="tag-list-display">

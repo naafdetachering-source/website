@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Hotlist | NAAF beheer{% endblock %}
+{% block content %}<section class="workflow-section"><div class="wrap">{% include "_admin_nav.html" %}{% include "_workflow_flashes.html" %}
+<div class="section-head"><h2>Hotlist</h2><p>Direct beschikbare professionals. Alleen kandidaten met een bevestiging in de afgelopen 30 dagen komen in de automatische top 4.</p><a class="btn btn-blue" href="{{ url_for('admin_professionals') }}">Professionals beheren</a></div>
+{% for p in people %}<div class="workflow-panel workflow-item"><div><h3>{{ p.naam }}</h3><p>{{ p.vakgebied }} · {{ p.woonplaats }} · {{ p.desired_functions }}</p><p>Bevestigd: {{ p.available_confirmed_at or 'Nog niet' }}</p><span class="job-tag">{{ 'Per direct' if p.ready else 'Opnieuw bevestigen' }}</span></div><a class="btn btn-outline" href="{{ url_for('workflow.admin_preferences',professional_id=p.id) }}">Voorkeuren / beschikbaarheid</a></div>{% else %}<p>Nog geen hotlist-kandidaten. Voeg professionals toe via hun profiel.</p>{% endfor %}
+</div></section>{% endblock %}

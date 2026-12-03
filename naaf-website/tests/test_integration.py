@@ -1,0 +1,275 @@
+"""Tests against an isolated PostgreSQL instance; never run on production."""
+
+import os
+import uuid
+from datetime import date, timedelta
+import pytest
+
+pytestmark = pytest.mark.skipif(
+    not os.environ.get("TEST_DATABASE_URL"), reason="requires isolated PostgreSQL"
+)
+
+
+@pytest.fixture(scope="module")
+def demo(tmp_path_factory):
+    os.environ["NAAF_SKIP_INIT"] = "1"
+    os.environ["DATABASE_URL"] = os.environ["TEST_DATABASE_URL"]
+    os.environ["DB_SSLMODE"] = "disable"
+    os.environ["UPLOAD_FOLDER"] = str(tmp_path_factory.mktemp("private"))
+    import app
+
+    app.DATABASE_URL = os.environ["TEST_DATABASE_URL"]
+    app.UPLOAD_FOLDER = os.environ["UPLOAD_FOLDER"]
+    app.ADMIN_EMAIL = "admin@example.com"
+    app.ADMIN_PASSWORD = "Test only!"
+    app.app.config.update(
+        TESTING=True, SECRET_KEY="test-only", SESSION_COOKIE_SECURE=False
+    )
+    app.init_db()
+    app.init_db()
+    return app
+
+
+def test_import_review_publish_and_match(demo):
+    app = demo
+    client = app.app.test_client()
+    client.get("/admin/login")
+    with client.session_transaction() as s:
+        s["is_admin"] = True
+        s["csrf_token"] = "testing"
+    tag = "test-" + uuid.uuid4().hex[:8]
+    r = client.post(
+        "/admin/inbox/import",
+        data={
+            "csrf_token": "testing",
+            "subject": tag,
+            "sender": "source@example.com",
+            "body": "Werkvoorbereider\nMaximumtarief: 98765\n",
+        },
+    )
+    assert r.status_code == 302
+    route = r.location
+    assert client.get(route).status_code == 200
+    assert (
+        client.post(
+            "/admin/inbox/import",
+            data={
+                "csrf_token": "testing",
+                "subject": tag,
+                "sender": "source@example.com",
+                "body": "Werkvoorbereider\nMaximumtarief: 98765\n",
+            },
+        ).location
+        == route
+    )
+    with app.app.app_context():
+        db = app.get_db()
+        assert (
+            db.execute(
+                "SELECT COUNT(*) AS n FROM opdrachten WHERE titel=%s", (tag,)
+            ).fetchone()["n"]
+            == 0
+        )
+    fields = {
+        "csrf_token": "testing",
+        "titel": tag,
+        "functiegebied": "Werkvoorbereider",
+        "locatie": "Haarlem",
+        "uren": "36 uur",
+        "uren_min": "36",
+        "contractvorm": "Detachering",
+        "samenvatting": "Technische opdracht",
+        "omschrijving": "Plan het werk.",
+        "eisen": "VCA",
+        "sollicitatie_deadline": (date.today() + timedelta(days=5)).isoformat(),
+        "private_notes": "Intern 98765",
+    }
+    after = client.post(route, data={**fields, "action": "publish"})
+    assert after.status_code == 302
+    with app.app.app_context():
+        assert (
+            app.get_db()
+            .execute("SELECT COUNT(*) AS n FROM opdrachten WHERE titel=%s", (tag,))
+            .fetchone()["n"]
+            == 0
+        )
+    assert client.post(route, data={**fields, "action": "save"}).status_code == 302
+    assert (
+        client.post(
+            route, data={**fields, "action": "publish", "confirm_review": "yes"}
+        ).status_code
+        == 302
+    )
+    assert (
+        client.post(
+            route, data={**fields, "action": "publish", "confirm_review": "yes"}
+        ).status_code
+        == 302
+    )
+    with app.app.app_context():
+        rows = (
+            app.get_db()
+            .execute("SELECT id,notities FROM opdrachten WHERE titel=%s", (tag,))
+            .fetchall()
+        )
+        assert len(rows) == 1 and rows[0]["notities"] == "Intern 98765"
+        ident = rows[0]["id"]
+    public = app.app.test_client().get("/opdrachten/" + str(ident))
+    assert public.status_code == 200 and b"98765" not in public.data
+    assert (
+        client.get("/admin/opdrachten/" + str(ident) + "/matching").status_code == 200
+    )
+    assert client.get("/admin/hotlist").status_code == 200
+    assert client.get("/admin/account").status_code == 200
+
+
+def test_legacy_rls_isolated(demo):
+    from pathlib import Path
+
+    with demo.connect_db() as db:
+        db.execute(
+            "DO $$ BEGIN CREATE ROLE anon NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$"
+        )
+        db.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON opdrachten TO anon")
+        db.commit()
+        db.execute(
+            (
+                Path(demo.__file__).parent / "migrations" / "003_lock_down_legacy.sql"
+            ).read_text()
+        )
+        assert db.execute(
+            "SELECT relrowsecurity FROM pg_class WHERE relname='opdrachten'"
+        ).fetchone()[0]
+        assert not db.execute(
+            "SELECT has_table_privilege('anon','opdrachten','SELECT')"
+        ).fetchone()[0]
+
+
+def test_ai_queue_keeps_concepts_and_retries(demo):
+    from ai_queue import enqueue, run_one
+    from workflow import import_message
+    from admin_workflow import generate_draft
+
+    with demo.app.app_context():
+        db = demo.get_db()
+        draft, _ = import_message(
+            db,
+            {
+                "subject": "queue-" + uuid.uuid4().hex,
+                "sender": "source@example.com",
+                "body": "Monteur gezocht",
+                "attachments": [],
+            },
+            demo.UPLOAD_FOLDER,
+        )
+        enqueue(db, draft)
+        db.commit()
+
+        def unavailable(_):
+            raise demo.AIExtractError("rate", retryable=True, retry_after=300)
+
+        assert run_one(db, generate_draft, unavailable, demo.AIExtractError)
+        job = db.execute(
+            "SELECT status,attempts,available_at>now() AS delayed FROM naaf_ai_jobs WHERE draft_id=%s",
+            (draft,),
+        ).fetchone()
+        assert job["status"] == "queued" and job["attempts"] == 1 and job["delayed"]
+        assert (
+            db.execute(
+                "SELECT status FROM naaf_job_drafts WHERE id=%s", (draft,)
+            ).fetchone()["status"]
+            == "concept"
+        )
+        db.execute(
+            "UPDATE naaf_ai_jobs SET available_at=now() WHERE draft_id=%s", (draft,)
+        )
+        db.commit()
+        assert run_one(
+            db,
+            generate_draft,
+            lambda _: {
+                "titel": "Monteur",
+                "functiegebied": "Elektromonteur",
+                "eisen": ["VCA"],
+            },
+            demo.AIExtractError,
+        )
+        assert (
+            db.execute(
+                "SELECT status FROM naaf_ai_jobs WHERE draft_id=%s", (draft,)
+            ).fetchone()["status"]
+            == "done"
+        )
+        assert (
+            db.execute(
+                "SELECT status FROM naaf_job_drafts WHERE id=%s", (draft,)
+            ).fetchone()["status"]
+            == "review"
+        )
+
+
+def test_beide_aanmeldformulieren(demo, monkeypatch):
+    """Een echte lokale database, fictieve invoer en géén echte e-mailverzending."""
+    import io
+    from pathlib import Path
+
+    berichten = []
+
+    def verzend_niet_echt(subject, body, to_address, *args, **kwargs):
+        berichten.append((subject, to_address))
+        return True
+
+    monkeypatch.setattr(demo, "send_email", verzend_niet_echt)
+    client = demo.app.test_client()
+    for path in ("/voor-professionals", "/voor-bedrijven"):
+        html = client.get(path).get_data(as_text=True)
+        assert "intake-centered" in html and "intake-card" in html
+        assert "privacyverklaring" in html
+    with client.session_transaction() as sessie:
+        sessie["csrf_token"] = "test-intake"
+
+    token = uuid.uuid4().hex[:8]
+    bedrijf_email = f"bedrijf-{token}@example.com"
+    kandidaat_email = f"kandidaat-{token}@example.com"
+    response = client.post(
+        "/contact/bedrijf",
+        data={
+            "csrf_token": "test-intake",
+            "bedrijfsnaam": "Fictief installatiebedrijf",
+            "contactpersoon": "Test contact",
+            "email": bedrijf_email,
+            "functie": "Werkvoorbereider",
+            "toelichting": "Fictieve testaanvraag.",
+        },
+    )
+    assert response.status_code == 302 and "voor-bedrijven" in response.location
+
+    response = client.post(
+        "/contact/professional",
+        data={
+            "csrf_token": "test-intake",
+            "naam": "Fictieve professional",
+            "email": kandidaat_email,
+            "telefoon": "0612345678",
+            "woonplaats": "Haarlem",
+            "vakgebied": "Installatie- en elektrotechniek",
+            "voorkeur": "detachering",
+            "cv": (io.BytesIO(b"%PDF-1.7\nFictief testbestand"), "test-cv.pdf"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 302 and "voor-professionals" in response.location
+    with demo.app.app_context():
+        db = demo.get_db()
+        bedrijf = db.execute(
+            "SELECT functie FROM bedrijf_aanvragen WHERE email=%s", (bedrijf_email,)
+        ).fetchone()
+        kandidaat = db.execute(
+            "SELECT vakgebied, cv_bestandsnaam FROM professional_aanmeldingen WHERE email=%s",
+            (kandidaat_email,),
+        ).fetchone()
+        assert bedrijf["functie"] == "Werkvoorbereider"
+        assert kandidaat["vakgebied"] == "Installatie- en elektrotechniek"
+        cv = Path(demo.UPLOAD_FOLDER) / kandidaat["cv_bestandsnaam"]
+        assert cv.is_file() and cv.stat().st_mode & 0o777 == 0o600
+    assert {bedrijf_email, kandidaat_email}.issubset({adres for _, adres in berichten})

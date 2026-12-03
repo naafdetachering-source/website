@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Vacature-inbox | NAAF beheer{% endblock %}
+{% block content %}
+<section class="workflow-section"><div class="wrap">
+{% include "_admin_nav.html" %}{% include "_workflow_flashes.html" %}
+<div class="section-head"><h2>Vacature-inbox</h2><p>Van binnengekomen e-mail naar gecontroleerde vacature. Concepten zijn uitsluitend zichtbaar voor jou.</p></div>
+<div class="workflow-panel"><h3>Vacature toevoegen</h3><p class="form-note">Importeer een .eml-bestand, plak de vacaturetekst of voeg pdf-bijlagen toe. De mailworker kan dit ook automatisch doen.</p>
+<form method="post" action="{{ url_for('workflow.import_vacancy') }}" enctype="multipart/form-data" class="intake-form">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="workflow-grid"><div class="field"><label>E-mailbestand (.eml)</label><input type="file" name="email_file" accept=".eml,message/rfc822"></div><div class="field"><label>PDF-bijlagen</label><input type="file" name="pdfs" accept="application/pdf,.pdf" multiple></div>
+<div class="field"><label>Onderwerp</label><input name="subject" maxlength="500"></div><div class="field"><label>Afzender</label><input name="sender" maxlength="500"></div></div>
+<div class="field"><label>Vacaturetekst / e-mail</label><textarea name="body" rows="5"></textarea></div>
+<label><input name="analyseer" type="checkbox" value="ja" checked> AI-concept maken (vereist geconfigureerde API)</label>
+<button class="btn btn-blue" type="submit">Importeren</button>
+</form></div>
+<h3 style="margin:28px 0 12px">Ontvangen concepten</h3>
+{% for d in drafts %}
+<a class="account-link-card workflow-item" href="{{ url_for('workflow.draft',draft_id=d.id) }}"><div><strong>{{ d.public_fields.titel or d.subject or 'Vacature zonder titel' }}</strong><p>{{ d.sender or 'Handmatige import' }} · {{ d.created_at.strftime('%d-%m-%Y %H:%M') }}{% if d.ai_status %} · AI: {{ {'queued':'Wacht / retry','running':'Bezig','done':'Gereed','failed':'Handmatige controle nodig','cancelled':'Geannuleerd'}.get(d.ai_status,d.ai_status) }} ({{ d.ai_attempts }} poging(en)){% endif %}</p></div><span class="job-tag">{{ {'concept':'Nieuw','review':'Te beoordelen','approved':'Gepubliceerd','rejected':'Afgewezen','archived':'Archief'}.get(d.status,d.status) }}</span></a>
+{% else %}<p>Er zijn nog geen concepten.</p>{% endfor %}
+</div></section>
+{% endblock %}

@@ -1,53 +1,5 @@
-{% extends "base.html" %}
-{% block title %}Oude ICT-gegevens opruimen | naaf beheer{% endblock %}
-{% block content %}
-  <section style="padding-top:24px; padding-bottom:96px;">
-    <div class="wrap" style="max-width:860px;">
-      {% include "_admin_nav.html" %}
-      {% with messages = get_flashed_messages(with_categories=true, category_filter=['admin-error','admin-success']) %}
-        {% for category, message in messages %}<div class="flash {{ 'success' if category == 'admin-success' else 'error' }}">{{ message }}</div>{% endfor %}
-      {% endwith %}
-      <div class="section-head" style="margin-top:24px;">
-        <h2>Oude ICT-gegevens opruimen</h2>
-        <p>Dit is eenmalig bedoeld na de overstap naar technische sectoren. Er wordt pas iets verwijderd nadat je onderaan bevestigt. Verwijderen kan niet ongedaan worden gemaakt.</p>
-      </div>
-
-      <h3 style="margin:24px 0 10px;">Opdrachten die verdwijnen ({{ oud|length }})</h3>
-      {% if oud %}
-        <ul class="req-list">
-          {% for o in oud %}<li>{{ o.titel }} <span style="color:var(--ink-soft);">({{ o.functiegebied }}, {{ o.aantal_sollicitaties }} sollicitatie(s) worden ook verwijderd)</span></li>{% endfor %}
-        </ul>
-      {% else %}
-        <p style="color:var(--ink-soft);">Geen oude opdrachten gevonden. Alles wat er staat past al bij de technische functielijst.</p>
-      {% endif %}
-
-      <h3 style="margin:24px 0 10px;">Aangemelde professionals ({{ professionals|length }})</h3>
-      <p style="color:var(--ink-soft);">Standaard blijven professionals staan. Je kunt ze hieronder allemaal tegelijk verwijderen, of een voor een via het overzicht Professionals.</p>
-      {% if professionals %}
-        <ul class="req-list">
-          {% for p in professionals %}<li>{{ p.naam }} <span style="color:var(--ink-soft);">({{ p.vakgebied }})</span></li>{% endfor %}
-        </ul>
-      {% endif %}
-
-      <form method="post" class="intake-form" style="margin-top:28px;">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        {% if professionals %}
-        <label class="functie-option" style="display:flex; gap:10px; align-items:center; margin-bottom:16px;">
-          <input type="checkbox" name="ook_professionals" value="ja" style="width:auto;">
-          <span>Verwijder ook alle {{ professionals|length }} aangemelde professionals, inclusief hun cv's</span>
-        </label>
-        {% endif %}
-        <label class="functie-option" style="display:flex; gap:10px; align-items:center; margin-bottom:16px;">
-          <input type="checkbox" name="voorbeelden" value="ja" style="width:auto;">
-          <span>Zet daarna 6 technische voorbeeldopdrachten klaar (staan als "Voorbeeldopdracht" op de site)</span>
-        </label>
-        <div class="field">
-          <label for="bevestiging">Typ VERWIJDER om te bevestigen</label>
-          <input id="bevestiging" name="bevestiging" type="text" autocomplete="off">
-        </div>
-        <p class="form-note">Zonder voorbeeldopdrachten blijft de site leeg tot je zelf een opdracht plaatst. Dan toont de homepage een open inschrijving en vacature-alert.</p>
-        <button type="submit" class="btn btn-blue">Opruimen</button>
-      </form>
-    </div>
-  </section>
-{% endblock %}
+{% extends "base.html" %}{% block title %}Archiveren | NAAF{% endblock %}{% block content %}
+<section class="workflow-section"><div class="wrap">{% include "_admin_nav.html" %}{% include "_workflow_flashes.html" %}
+<h2>Oude ICT-opdrachten archiveren</h2><p>Deze vacatures worden offline gezet. Sollicitaties en professionals blijven bewaard.</p>
+<ul>{% for o in oud %}<li>{{ o.titel }} · {{ o.aantal_sollicitaties }} sollicitatie(s)</li>{% else %}<li>Geen oude actieve opdrachten.</li>{% endfor %}</ul>
+<form method="post" class="intake-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="field"><label>Typ ARCHIVEER</label><input name="bevestiging" required></div><button class="btn btn-blue">Offline zetten</button></form></div></section>{% endblock %}

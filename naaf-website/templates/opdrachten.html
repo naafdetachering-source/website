@@ -5,45 +5,44 @@
   <section style="padding-top:64px;">
     <div class="wrap">
       <div class="section-head">
-        <h2>Openstaande opdrachten</h2>
+        <h1>Openstaande opdrachten</h1>
         <p>Actuele technische opdrachten in installatie- en elektrotechniek, industrie en onderhoud. Klik op een opdracht voor de volledige omschrijving en om te solliciteren.</p>
       </div>
 
-      <form method="get" class="filter-bar" role="search">
+      <!-- Het GET-formulier gebruikt vacature_filters.py; de URL bewaart gekozen filters. -->
+      <form method="get" class="filter-bar jobs-filter" role="search" aria-label="Vacatures zoeken en filteren">
         <input type="hidden" name="sorteer" value="{{ filters.sorteer }}">
-        <input type="search" name="q" value="{{ filters.q }}" placeholder="Zoek op functie, plaats of trefwoord" aria-label="Zoeken" class="filter-zoek">
-        <select name="sector" onchange="this.form.submit()" aria-label="Sector">
+        <input type="search" name="q" value="{{ filters.q }}" placeholder="Zoek op functie, plaats of trefwoord" aria-label="Zoek op functie, plaats of trefwoord" maxlength="200" class="filter-zoek">
+        <button type="submit" class="btn btn-blue jobs-search-submit">Zoeken</button>
+        <select name="sector" aria-label="Sector">
           <option value="">Alle sectoren</option>
           {% for s in sectoren.values() %}<option value="{{ s.naam }}" {{ 'selected' if s.naam == filters.sector else '' }}>{{ s.naam }}</option>{% endfor %}
         </select>
-        <select name="functie" onchange="this.form.submit()" aria-label="Functie">
+        <select name="functie" aria-label="Functie">
           <option value="">Alle functies</option>
           {% for f in alle_functies %}<option value="{{ f }}" {{ 'selected' if f == filters.functie else '' }}>{{ f }}</option>{% endfor %}
         </select>
-        {% if locaties|length > 1 %}
-        <select name="locatie" onchange="this.form.submit()" aria-label="Locatie">
+        <select name="locatie" aria-label="Locatie">
           <option value="">Alle locaties</option>
           {% for l in locaties %}<option value="{{ l }}" {{ 'selected' if l == filters.locatie else '' }}>{{ l }}</option>{% endfor %}
         </select>
-        {% endif %}
-        <select name="contractvorm" onchange="this.form.submit()" aria-label="Contractvorm">
+        <select name="contractvorm" aria-label="Contractvorm">
           <option value="">Alle contractvormen</option>
           {% for c in contractvormen %}<option value="{{ c }}" {{ 'selected' if c == filters.contractvorm else '' }}>{{ c }}</option>{% endfor %}
         </select>
-        <button type="submit" class="btn btn-blue">Zoeken</button>
 
         <details class="meer-filters" {{ 'open' if meer_actief else '' }}>
-          <summary>Meer filters</summary>
+          <summary>Meer filters (uren, salaris, werkvorm en ervaring)</summary>
           <div class="filter-bar" style="margin:12px 0 0;">
-            <select name="ervaring" onchange="this.form.submit()" aria-label="Ervaringsniveau">
+            <select name="ervaring" aria-label="Ervaringsniveau">
               <option value="">Elk ervaringsniveau</option>
               {% for e in ervaringsniveaus %}<option value="{{ e }}" {{ 'selected' if e == filters.ervaring else '' }}>{{ e }}</option>{% endfor %}
             </select>
-            <select name="werkvorm" onchange="this.form.submit()" aria-label="Werkvorm">
+            <select name="werkvorm" aria-label="Werkvorm">
               <option value="">Op locatie, hybride of remote</option>
               {% for w in werkvormen %}<option value="{{ w }}" {{ 'selected' if w == filters.werkvorm else '' }}>{{ w }}</option>{% endfor %}
             </select>
-            <select name="ploegendienst" onchange="this.form.submit()" aria-label="Ploegendienst">
+            <select name="ploegendienst" aria-label="Ploegendienst">
               <option value="">Ploegendienst: maakt niet uit</option>
               <option value="ja" {{ 'selected' if filters.ploegendienst == 'ja' else '' }}>Met ploegendienst</option>
               <option value="nee" {{ 'selected' if filters.ploegendienst == 'nee' else '' }}>Zonder ploegendienst</option>
@@ -51,16 +50,17 @@
             <input type="number" name="min_tarief" min="0" value="{{ filters.min_tarief }}" placeholder="Uurtarief vanaf (€)" aria-label="Uurtarief vanaf" class="filter-getal">
             <input type="number" name="min_salaris" min="0" value="{{ filters.min_salaris }}" placeholder="Salaris vanaf (€ p/m)" aria-label="Salaris vanaf" class="filter-getal">
             <input type="number" name="max_uren" min="0" max="60" value="{{ filters.max_uren }}" placeholder="Max. uren per week" aria-label="Maximaal aantal uren per week" class="filter-getal">
+            <button type="submit" class="btn btn-blue jobs-more-submit">Filters toepassen</button>
           </div>
         </details>
+        <div class="jobs-filter-footer"><span>Combineer meerdere filters voor een gerichte zoekopdracht.</span>{% if filters_actief %}<a href="{{ url_for('opdrachten_lijst') }}">Filters wissen</a>{% endif %}</div>
       </form>
 
       <div class="resultaat-balk">
         <span><strong>{{ opdrachten|length }}</strong> {{ 'opdracht' if opdrachten|length == 1 else 'opdrachten' }} gevonden</span>
         <span>
-          {% if filters_actief %}<a href="{{ url_for('opdrachten_lijst') }}">Alle filters wissen</a>{% endif %}
-          <a href="{{ url_for('opdrachten_lijst', **dict(request.args.to_dict(), sorteer='nieuwste')) }}" class="{{ 'sorteer-actief' if filters.sorteer != 'deadline' else '' }}">Nieuwste</a>
-          <a href="{{ url_for('opdrachten_lijst', **dict(request.args.to_dict(), sorteer='deadline')) }}" class="{{ 'sorteer-actief' if filters.sorteer == 'deadline' else '' }}">Sluitingsdatum</a>
+          <a href="{{ url_for('opdrachten_lijst', **dict(filters, sorteer='nieuwste')) }}" class="{{ 'sorteer-actief' if filters.sorteer != 'deadline' else '' }}">Nieuwste</a>
+          <a href="{{ url_for('opdrachten_lijst', **dict(filters, sorteer='deadline')) }}" class="{{ 'sorteer-actief' if filters.sorteer == 'deadline' else '' }}">Sluitingsdatum</a>
         </span>
       </div>
 
@@ -73,7 +73,7 @@
       {% elif filters_actief %}
         <p style="color:var(--ink-soft);">Geen opdrachten gevonden met deze filters. <a href="{{ url_for('opdrachten_lijst') }}">Filters wissen</a> of <a href="#vacature-alert">stel een vacature-alert in</a>.</p>
       {% else %}
-        <p style="color:var(--ink-soft);">Er staan op dit moment geen opdrachten open. Meld je aan als professional via de homepage, dan nemen we contact op zodra er een passende opdracht is.</p>
+        <p style="color:var(--ink-soft);">Er staan op dit moment geen opdrachten open. <a href="{{ url_for('voor_professionals') }}">Meld je vrijblijvend aan als professional</a>, dan nemen we contact op zodra er een passende opdracht is.</p>
       {% endif %}
     </div>
   </section>

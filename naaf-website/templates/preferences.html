@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Werkvoorkeuren | NAAF{% endblock %}
+{% block content %}<section class="workflow-section"><div class="wrap" style="max-width:820px">
+{% if is_admin %}{% include "_admin_nav.html" %}{% endif %}{% include "_workflow_flashes.html" %}
+<div class="section-head"><h2>Werkvoorkeuren · {{ person.naam }}</h2><p>Deze gegevens worden gebruikt om passende opdrachten te vinden. Ze zijn niet openbaar.</p></div>
+<form method="post" class="intake-form workflow-panel"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{% for key,label in [('desired_functions','Gewenste functies (komma-gescheiden)'),('desired_regions','Gewenste locaties en regio’s (komma-gescheiden)')] %}<div class="field"><label>{{ label }}</label><textarea name="{{ key }}" rows="3">{{ pref.get(key,'') }}</textarea></div>{% endfor %}
+{% for key,label in [('max_distance_km','Maximale enkele reisafstand (km)'),('hours_min','Gewenste minimumuren per week'),('hours_max','Gewenste maximumuren per week'),('min_hourly_rate','Gewenst minimumuurtarief'),('min_salary','Gewenst minimum salaris')] %}<div class="field"><label>{{ label }}</label><input type="number" min="0" name="{{ key }}" value="{{ pref.get(key) if pref.get(key) is not none else '' }}"></div>{% endfor %}
+<div class="field"><label>Werkvorm</label><select name="desired_work_mode">{% for v in ['','Op locatie','Hybride','Remote','Geen voorkeur'] %}<option value="{{ v }}" {% if pref.get('desired_work_mode')==v %}selected{% endif %}>{{ v or 'Onbekend' }}</option>{% endfor %}</select></div>
+<div class="field"><label>Ploegendienst mogelijk?</label><select name="shift_preference">{% for v in ['','ja','nee'] %}<option value="{{ v }}" {% if pref.get('shift_preference')==v %}selected{% endif %}>{{ v or 'Onbekend' }}</option>{% endfor %}</select></div>
+{% if is_admin %}<h3>Interne hotlist</h3><label><input type="checkbox" name="hotlist" value="yes" {% if pref.get('hotlist') %}checked{% endif %}> Op de hotlist zetten</label><label><input type="checkbox" name="confirm_available" value="yes"> Vandaag bevestigd dat kandidaat per direct beschikbaar is</label><p class="form-note">Laatste bevestiging: {{ pref.get('available_confirmed_at') or 'Niet bevestigd' }}. Na 30 dagen opnieuw bevestigen.</p><div class="field"><label>Interne notities</label><textarea name="notes" rows="3">{{ pref.get('notes','') }}</textarea></div>{% endif %}
+<button type="submit" class="btn btn-blue">Voorkeuren bewaren</button></form>
+</div></section>{% endblock %}

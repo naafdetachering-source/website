@@ -6,3 +6,8 @@ naaf-website/__pycache__/
 naaf-website/venv/
 venv/
 *.pyc
+naaf-website/.venv/
+naaf-website/*.log
+naaf-website/.pytest_cache/
+naaf-website/.test-pg/
+naaf-website/pytest-of-*/

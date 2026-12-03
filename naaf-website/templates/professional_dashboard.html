@@ -15,6 +15,7 @@
           <p>{{ professional.vakgebied }}{% if professional.woonplaats %} · {{ professional.woonplaats }}{% endif %}</p>
         </div>
         <a href="{{ url_for('professional_profiel_wijzigen') }}" class="btn btn-outline">Profiel bewerken</a>
+        <a class="btn btn-blue" href="{{ url_for('workflow.my_preferences') }}">Werkvoorkeuren</a>
       </div>
 
       {% with messages = get_flashed_messages(with_categories=true, category_filter=['professional-profiel-success','professional-profiel-error']) %}

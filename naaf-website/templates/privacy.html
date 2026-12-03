@@ -16,7 +16,10 @@
       <h3 style="margin:24px 0 8px;">Waarvoor</h3>
       <p style="color:var(--ink-soft);">Om contact met je op te nemen, professionals en opdrachten aan elkaar te koppelen, bevestigingen en vacature-alerts te mailen en onze dienstverlening uit te voeren.</p>
       <h3 style="margin:24px 0 8px;">Waar de gegevens staan</h3>
-      <p style="color:var(--ink-soft);">De website draait bij Render en de gegevens staan in een database bij Supabase. E-mails worden via een e-mailserver verstuurd. Geüploade cv's staan op de server van de website.</p>
+      <p style="color:var(--ink-soft);">De website draait bij {{ hosting_provider or 'onze hostingprovider' }} en de gegevens staan in een database bij Supabase. E-mails worden via onze e-mailprovider verstuurd. Geüploade cv's worden in een afgeschermde bestandsmap opgeslagen.</p>
+      <h3 style="margin:24px 0 8px;">Matching en AI</h3>
+      <p style="color:var(--ink-soft);">Bij het zoeken naar een passende opdracht maken we gebruik van de opgegeven werkvoorkeuren, beschikbaarheid, vakkennis en opdrachtcriteria. De matchscore ondersteunt de beoordeling; er wordt niet uitsluitend op basis van een automatische score over jouw voordracht beslist. We bespreken een voordracht met je voordat we jouw cv delen met een opdrachtgever.</p>
+      <p style="color:var(--ink-soft);margin-top:12px;">We kunnen AI gebruiken om vacatureteksten en conceptantwoorden voor te bereiden. We sturen niet standaard volledige cv's of kandidaatprofielen naar een AI-dienst. Een medewerker controleert concepten voor publicatie en verzending.</p>
       <h3 style="margin:24px 0 8px;">Bewaren en jouw rechten</h3>
       <p style="color:var(--ink-soft);">We bewaren gegevens niet langer dan nodig is voor het doel waarvoor je ze hebt achtergelaten. Je kunt altijd vragen om inzage, correctie of verwijdering van je gegevens via <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>. Een vacature-alert stop je met de afmeldlink in elke mail. Je hebt ook het recht om een klacht in te dienen bij de Autoriteit Persoonsgegevens.</p>
     </div>

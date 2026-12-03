@@ -2,21 +2,22 @@
 {% block title %}Voor bedrijven | naaf{% endblock %}
 {% block content %}
 
-  <section class="dual" style="padding:0;">
-    <div class="dual-grid dual-single">
+  <section class="intake-page">
+    <div class="dual-grid dual-single intake-centered">
 
       <!-- BEDRIJVEN -->
-      <div class="dual-panel companies" id="bedrijven">
+      <div class="dual-panel companies intake-card" id="bedrijven">
         <span class="dual-kicker">Voor bedrijven</span>
-        <h3>Snel de juiste technische professional, zonder gedoe.</h3>
-        <p class="intro">Je hebt geen tijd voor stapels cv's of weken durende procedures. Wij zorgen dat je snel met de juiste persoon aan tafel zit.</p>
+        <h1 class="intake-heading">Vind de juiste technische professional</h1>
+        <p class="intro">Vertel ons wat je nodig hebt. We nemen persoonlijk contact op en stellen een professional voor zodra er een passende match is.</p>
         <ul class="dual-list">
           <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Een voorstel zodra we een echte match hebben gevonden</li>
-          <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Elke professional gescreend op vakkennis én werkhouding</li>
+          <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>We beoordelen ervaring, vakkennis en beschikbaarheid</li>
           <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Flexibel inzetbaar, van een korte klus tot langlopend werk</li>
-          <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Eén aanspreekpunt en heldere afspraken, geen kleine lettertjes</li>
+          <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Eén aanspreekpunt en heldere afspraken</li>
         </ul>
 
+        <div class="intake-form-head"><h2>Jouw aanvraag</h2><p>Vul de gegevens hieronder in. Velden met (optioneel) mag je leeg laten.</p></div>
         {% with messages = get_flashed_messages(with_categories=true, category_filter=['bedrijf-success','bedrijf-error']) %}
           {% for category, message in messages %}
             <div class="flash {{ 'success' if category == 'bedrijf-success' else 'error' }}">{{ message }}</div>
@@ -29,28 +30,28 @@
           <div class="form-row">
             <div class="field">
               <label for="b-bedrijfsnaam">Bedrijfsnaam</label>
-              <input id="b-bedrijfsnaam" name="bedrijfsnaam" type="text" required>
+              <input id="b-bedrijfsnaam" name="bedrijfsnaam" type="text" autocomplete="organization" maxlength="200" required>
             </div>
             <div class="field">
               <label for="b-contactpersoon">Contactpersoon</label>
-              <input id="b-contactpersoon" name="contactpersoon" type="text" required>
+              <input id="b-contactpersoon" name="contactpersoon" type="text" autocomplete="name" maxlength="150" required>
             </div>
           </div>
 
           <div class="form-row">
             <div class="field">
               <label for="b-email">E-mailadres</label>
-              <input id="b-email" name="email" type="email" required>
+              <input id="b-email" name="email" type="email" autocomplete="email" maxlength="254" required>
             </div>
             <div class="field">
               <label for="b-telefoon">Telefoonnummer <span class="optional">(optioneel)</span></label>
-              <input id="b-telefoon" name="telefoon" type="tel">
+              <input id="b-telefoon" name="telefoon" type="tel" autocomplete="tel" maxlength="40">
             </div>
           </div>
 
           <div class="field">
             <label for="b-functie">Welke technische professional zoek je?</label>
-            <input id="b-functie" name="functie" type="text" placeholder="Bijv. werkvoorbereider elektrotechniek of onderhoudsmonteur" required>
+            <input id="b-functie" name="functie" type="text" maxlength="500" placeholder="Bijv. werkvoorbereider elektrotechniek of onderhoudsmonteur" required>
           </div>
 
           <div class="form-row">
@@ -60,15 +61,16 @@
             </div>
             <div class="field">
               <label for="b-duur">Verwachte duur <span class="optional">(optioneel)</span></label>
-              <input id="b-duur" name="duur" type="text" placeholder="Bijv. 3 maanden, structureel">
+              <input id="b-duur" name="duur" type="text" maxlength="200" placeholder="Bijv. 3 maanden, structureel">
             </div>
           </div>
 
           <div class="field">
             <label for="b-toelichting">Toelichting op de opdracht <span class="optional">(optioneel)</span></label>
-            <textarea id="b-toelichting" name="toelichting" placeholder="Vertel kort iets over het project, het team en de gewenste ervaring."></textarea>
+            <textarea id="b-toelichting" name="toelichting" maxlength="8000" placeholder="Vertel kort iets over het project, het team en de gewenste ervaring."></textarea>
           </div>
 
+          <p class="form-privacy">We gebruiken je gegevens om je aanvraag te behandelen en contact met je op te nemen. Lees onze <a href="{{ url_for('privacy') }}">privacyverklaring</a>.</p>
           <button type="submit" class="btn btn-blue">Verstuur je aanvraag</button>
           <p class="form-note">Liever direct mailen? Stuur je aanvraag naar <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.</p>
         </form>

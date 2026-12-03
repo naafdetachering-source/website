@@ -1135,3 +1135,123 @@ section{padding:64px 0;}
   .hero-media img{object-position:60% 22%;}
   .hero-has-media .hero-inner > div{max-width:none;}
 }
+
+/* Private admin workflow */
+.workflow-section{padding:24px 0 80px}
+.workflow-wide{max-width:1440px}
+.workflow-grid,.workflow-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.workflow-kpis{grid-template-columns:repeat(auto-fit,minmax(165px,1fr));margin:20px 0}
+.workflow-panel{border:1px solid #dfe3e9;background:#fff;border-radius:12px;padding:24px;margin-bottom:12px;min-width:0}
+.workflow-panel h3{margin:0 0 12px}.workflow-panel h3:not(:first-child){margin-top:20px}
+.workflow-source{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;background:#f5f6f9;padding:14px;border:1px solid #e4e6ea;border-radius:6px;margin:12px 0;font:inherit;font-size:.88rem}
+.workflow-warning{border-left:3px solid #edab41;background:#fffbef;padding:9px 14px;margin:8px 0}
+.workflow-item{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0;flex-wrap:wrap}
+.workflow-fieldset{border:0;padding:0;min-width:0}
+.workflow-actions{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+.workflow-score{font-size:1.55rem;color:#3157ed}
+.workflow-panel progress{width:100%;accent-color:#3157ed;margin:8px 0 14px}
+.workflow-panel input[type=checkbox]{width:auto;margin-right:6px}
+.workflow-panel label{display:block;margin:8px 0}
+.workflow-panel details{padding:10px 0;border-bottom:1px solid #ddd}
+@media(max-width:850px){.workflow-grid{grid-template-columns:1fr}.workflow-panel{padding:16px}.admin-subnav{flex-wrap:wrap}}
+
+/* A dedicated intake page is one centered column, not one half of a two-panel grid. */
+.intake-page{padding:48px 24px 72px;background:var(--paper);}
+.dual-grid.dual-single.intake-centered{display:grid;grid-template-columns:minmax(0,1fr);max-width:920px;margin:0 auto;width:100%;}
+.dual-single .dual-panel.intake-card{padding:36px 44px 40px;max-width:860px;width:100%;margin:auto;border:1px solid var(--line);border-top:5px solid var(--blue);border-radius:14px;background:#fff;box-shadow:0 12px 35px rgba(18,20,28,.05);}
+.dual-single .dual-panel.intake-card.pros{border-top-color:var(--amber);background:#fff;}
+.intake-card .dual-kicker{display:block;text-align:center;margin:0 auto 10px;}
+.intake-card .intake-heading{font-size:clamp(1.8rem,3vw,2.4rem);line-height:1.2;letter-spacing:-.035em;text-align:center;margin:0 auto 14px;max-width:700px;}
+.dual-single .intake-card > p.intro{max-width:64ch;text-align:center;margin:0 auto 24px;color:var(--ink-soft);}
+.intake-card .dual-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:0 auto 28px;padding:18px;background:var(--surface);border-radius:8px;}
+.intake-card .dual-list li{font-size:.92rem;line-height:1.45;align-items:flex-start;}
+.intake-card .dual-list .mark{flex:none;margin-top:1px;}
+.intake-card .intake-form-head{border-top:1px solid var(--line);padding-top:22px;margin-bottom:16px;}
+.intake-form-head h2{font-size:1.25rem;margin-bottom:4px;}
+.intake-form-head p,.form-privacy{font-size:.85rem;color:var(--ink-soft);}
+.form-privacy a{color:var(--blue-deep);text-decoration:underline;}
+.intake-card .intake-form{margin:0 auto;gap:17px;}
+.intake-card .intake-form > .btn{width:100%; min-height:48px;}
+.job-list .job-row{min-width:0;}
+.jobs-filter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch;}
+.jobs-filter > .filter-zoek{grid-column:span 3;width:100%;min-width:0;}
+.jobs-filter > select{width:100%;min-width:0;}
+.jobs-filter > .meer-filters{grid-column:1/-1;}
+.jobs-filter .meer-filters .filter-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
+.jobs-filter .meer-filters .filter-bar > *{width:100%;min-width:0;}
+@media(max-width:700px){
+  .intake-page{padding:24px 16px 48px;}
+  .dual-single .dual-panel.intake-card{padding:24px 20px 28px;}
+  .intake-card .dual-list{grid-template-columns:1fr;padding:14px;}
+  .jobs-filter{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .jobs-filter > .filter-zoek{grid-column:span 1;}
+  .jobs-filter .meer-filters .filter-bar{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:420px){.jobs-filter,.jobs-filter .meer-filters .filter-bar{grid-template-columns:minmax(0,1fr);}}
+
+/* ---------- MERKLOGO ---------- */
+/* Alleen het logo in de hoofdnavigatie vergroten; de footer blijft rustig. */
+header.site .brand { gap: 12px; flex: none; }
+header.site .brand-mark { width: 40px; height: 40px; }
+header.site .brand-name { font-size: 1.95rem; line-height: 1; letter-spacing: -.035em; }
+header.site .nav { gap: 20px; padding: 18px 24px; }
+header.site nav.links { gap: clamp(12px, 1.8vw, 24px); }
+header.site nav.links > a, header.site .nav-group-toggle { white-space: nowrap; }
+/* Gebruik vanaf een middelgroot scherm het bestaande hamburgermenu. Zo wordt
+   het grotere logo niet ten koste van de leesbaarheid van de navigatie geplaatst. */
+@media (min-width: 961px) and (max-width: 1150px) {
+  header.site nav.links { display: none; }
+  header.site .nav-cta { display: none; }
+  header.site .menu-toggle { display: block; }
+  header.site.menu-open nav.links {
+    display: flex; flex-direction: column; align-items: stretch; gap: 0;
+    position: absolute; top: 100%; left: 0; right: 0;
+    background: var(--paper); border-bottom: 1px solid var(--line);
+    padding: 12px 24px 24px; max-height: 85vh; overflow-y: auto;
+  }
+  header.site.menu-open nav.links > a, header.site.menu-open .nav-group-toggle {
+    display:block; padding: 14px 0; border-bottom: 1px solid var(--line);
+  }
+  header.site.menu-open nav.links .nav-sub { display:block; position:static; box-shadow:none; border:0; background:transparent; }
+  header.site.menu-open .nav-mobile-extra { display:flex; flex-direction:column; gap:12px; padding-top:16px; }
+  header.site.menu-open .nav-mobile-extra .btn { color:#fff; }
+}
+@media (max-width: 960px) {
+  header.site .nav { padding: 14px 24px; }
+  header.site .brand-mark { width: 34px; height: 34px; }
+  header.site .brand-name { font-size: 1.65rem; }
+}
+@media (max-width:560px) { header.site .nav { padding-inline: 20px; } }
+
+/* ---------- ZOEKEN EN FILTEREN ---------- */
+.jobs-filter {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+}
+.jobs-filter .jobs-search-submit { min-height: 46px; }
+.jobs-filter input, .jobs-filter select { min-height: 44px; }
+.jobs-filter-footer {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  font-size: .86rem;
+  color: var(--ink-soft);
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.jobs-filter-footer a { color: var(--blue-deep); text-decoration: underline; }
+.jobs-filter .jobs-more-submit { grid-column: 1 / -1; width: auto; justify-self: end; }
+/* ---------- CENTRALE AANMELDFORMULIEREN ---------- */
+.intake-choice { border: 0; padding: 0; margin: 0; min-width: 0; }
+.intake-choice legend { font-weight: 600; padding: 0; margin-bottom: 8px; }
+.intake-contract-options { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.intake-contract-options .functie-option { min-height: 54px; align-items: center; }
+@media (max-width:700px) {
+  .intake-contract-options { grid-template-columns: 1fr; }
+  .jobs-filter { padding: 14px; }
+}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Vacature beoordelen | NAAF beheer{% endblock %}
+{% block content %}
+<section class="workflow-section"><div class="wrap workflow-wide">
+{% include "_admin_nav.html" %}{% include "_workflow_flashes.html" %}
+<div class="section-head"><a href="{{ url_for('workflow.inbox') }}">← Inbox</a><h2>{{ fields.titel or draft.subject or 'Vacatureconcept' }}</h2><p>Status: {{ draft.status }} · Alleen beheerders zien deze pagina.</p>
+{% if draft.published_opdracht_id %}<a class="btn btn-blue" href="{{ url_for('workflow.matching',opdracht_id=draft.published_opdracht_id) }}">Bekijk top 4 hotlist-matches</a>{% endif %}</div>
+{% for warning in draft.validation_warnings %}<div class="workflow-warning">{{ warning }}</div>{% endfor %}
+<div class="workflow-grid">
+<div class="workflow-panel">
+<h3>Originele e-mail</h3><p><strong>Afzender:</strong> {{ draft.sender }}</p><p><strong>Onderwerp:</strong> {{ draft.subject }}</p><pre class="workflow-source">{{ draft.body_text or 'Geen berichttekst.' }}</pre>
+<h3>Bijlagen</h3>{% for a in attachments %}<details><summary>{{ a.original_name }} ({{ a.extraction_status }})</summary><a href="{{ url_for('workflow.attachment',attachment_id=a.id) }}">Download PDF</a><pre class="workflow-source">{{ a.extracted_text or 'Handmatige extractie nodig.' }}</pre></details>{% else %}<p>Geen pdf-bijlagen.</p>{% endfor %}
+<h3>Vertrouwelijke bronregels</h3><p class="form-note">Deze regels en de originele e-mail komen niet op de website. Controleer altijd ook alle openbare velden.</p><pre class="workflow-source">{{ draft.private_fields.internal_source or 'Geen automatisch herkende interne regels.' }}</pre>
+</div>
+<div class="workflow-panel"><h3>Kandidaatgerichte vacature</h3>
+{% set editable = draft.status in ('concept','review') %}
+<form method="post" class="intake-form">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<fieldset {% if not editable %}disabled{% endif %} class="workflow-fieldset">
+<div class="field"><label>Titel</label><input name="titel" value="{{ fields.titel }}"></div>
+<div class="field"><label>Functiegebied</label><select name="functiegebied"><option value="">Selecteer</option>{% for f in functions %}<option {% if fields.functiegebied == f %}selected{% endif %}>{{ f }}</option>{% endfor %}</select></div>
+{% for key,label in [('locatie','Plaats / regio'),('uren','Uren per week'),('startdatum','Startdatum'),('duur','Duur'),('contractvorm','Contractvorm'),('ervaringsniveau','Ervaringsniveau'),('werkvorm','Werkvorm'),('ploegendienst','Ploegendienst'),('werktijden','Werktijden'),('tarief_indicatie','Openbare tariefindicatie')] %}<div class="field"><label>{{ label }}</label><input name="{{ key }}" value="{{ fields[key] }}"></div>{% endfor %}
+<div class="field"><label>Sollicitatiedeadline</label><input type="date" name="sollicitatie_deadline" value="{{ fields.sollicitatie_deadline }}"></div>
+{% for key,label in [('uren_min','Minimum uren'),('tarief_uur','Openbaar uurtarief'),('salaris_max','Openbaar maximum salaris')] %}<div class="field"><label>{{ label }}</label><input type="number" min="0" name="{{ key }}" value="{{ fields[key] if fields[key] is not none else '' }}"></div>{% endfor %}
+{% for key,label in [('samenvatting','Samenvatting'),('omschrijving','Omschrijving')] %}<div class="field"><label>{{ label }}</label><textarea name="{{ key }}" rows="4">{{ fields[key] }}</textarea></div>{% endfor %}
+{% for key,label in [('eisen','Harde eisen'),('wensen','Wensen'),('werkzaamheden','Werkzaamheden'),('certificaten','Certificaten')] %}<div class="field"><label>{{ label }} — één per regel</label><textarea name="{{ key }}" rows="4">{{ fields[key]|join('\n') }}</textarea></div>{% endfor %}
+<div class="field"><label>Interne notities (nooit openbaar)</label><textarea name="private_notes" rows="4">{{ draft.private_fields.notes }}</textarea></div>
+
+{% if editable %}<div class="workflow-actions"><button class="btn btn-outline" name="action" value="save">Concept bewaren</button><button class="btn btn-outline" name="action" value="generate" onclick="return confirm('AI vervangt de huidige conceptvelden. Doorgaan?')">AI opnieuw</button></div>
+<label><input type="checkbox" name="confirm_review" value="yes"> Ik heb de bron, harde eisen en vertrouwelijke informatie gecontroleerd en mag de vacature publiceren.</label>
+<div class="workflow-actions"><button class="btn btn-blue" name="action" value="publish">Goedkeuren en publiceren</button><button class="btn btn-outline" name="action" value="reject" onclick="return confirm('Concept afwijzen?')">Afwijzen</button></div>{% endif %}
+</fieldset></form>
+</div></div>
+{% if draft.status in ('concept','review') %}<div class="workflow-panel" style="margin-top:24px"><h3>Voorgestelde hotlist-matches</h3><p class="form-note">Op basis van het opgeslagen concept, vóór publicatie. Dit is een matchscore, geen kanspercentage. Reisafstand en bewijs van eisen moeten nog worden gecontroleerd.</p>
+{% for m in preview_matches %}<details><summary>#{{ loop.index }} {{ m.person.naam }} — {{ m.score }}/100</summary><p>Beoordeelbare criteria: {{ m.coverage }}/100</p><ul>{% for r in m.reasons %}<li>{{ r }}</li>{% endfor %}</ul><a href="{{ url_for('admin_professional_detail',professional_id=m.person.id) }}">Profiel bekijken</a></details>{% else %}<p>Geen kandidaten die nu aan de hotlistvoorwaarden voldoen, of nog geen functiegebied ingevuld.</p>{% endfor %}</div>{% endif %}
+<div class="workflow-panel" style="margin-top:24px"><h3>Conceptantwoord per e-mail</h3><p>Controleer altijd de ontvanger (bij doorgestuurde e-mail kan dit jouw eigen adres zijn). Er wordt niets automatisch verstuurd.</p>
+{% if draft.private_fields.reply_state in ('sent','sending') %}<p><strong>Verzendstatus:</strong> {{ draft.private_fields.reply_state }} · {{ draft.private_fields.reply_recipient }}</p>{% else %}
+<form method="post" action="{{ url_for('workflow.reply',draft_id=draft.id) }}" class="intake-form">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="field"><label>Ontvanger</label><input type="email" name="recipient" value="{{ suggested_recipient }}" required></div><div class="field"><label>Onderwerp</label><input name="reply_subject" value="Re: {{ draft.subject or fields.titel }}" required></div><div class="field"><label>Antwoord</label><textarea name="reply_body" rows="7" required>{{ reply }}</textarea></div><label><input type="checkbox" name="confirm_send" value="yes" required> Ontvanger en tekst gecontroleerd, ik wil dit antwoord versturen.</label><button class="btn btn-blue">Verstuur antwoord</button>
+</form>{% endif %}</div>
+</div></section>
+{% endblock %}
