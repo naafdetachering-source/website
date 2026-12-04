@@ -41,7 +41,7 @@ from flask import (
     session,
     url_for,
 )
-from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.security import check_password_hash
 from werkzeug.utils import secure_filename
 from psycopg.conninfo import conninfo_to_dict
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -54,6 +54,14 @@ from security import (
     store_upload,
 )
 from vacature_filters import EXTRA_FILTERS, lees_filters, filter_opdrachten
+from account_security import (
+    accept_totp,
+    token_hash,
+    rate_allowed,
+    mfa_stamp,
+    professional_session,
+    register_account_routes,
+)
 
 load_dotenv()
 
@@ -89,7 +97,14 @@ def secure_headers(response):
     response.headers.setdefault(
         "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
     )
-    if request.path.startswith(("/admin", "/professional", "/sollicitatie/status")):
+    if request.path.startswith(
+        ("/admin", "/professional", "/sollicitatie/status", "/account")
+    ):
+        response.headers["Cache-Control"] = "no-store"
+    if request.path.startswith(
+        ("/account/", "/vacature-alert/bevestigen/", "/vacature-alert/afmelden/")
+    ):
+        response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Cache-Control"] = "no-store"
     if request.is_secure:
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
@@ -105,6 +120,8 @@ SITE_URL = os.environ.get("SITE_URL", "https://naafdetachering.nl").rstrip("/")
 VESTIGINGSPLAATS = os.environ.get("VESTIGINGSPLAATS", "").strip()
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin")
+# Opt-in TOTP zodat een deploy zonder geconfigureerde authenticator niet buitensluit.
+ADMIN_TOTP_SECRET = os.environ.get("ADMIN_TOTP_SECRET", "").strip()
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
 GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 
@@ -269,7 +286,9 @@ def commit_db(db):
 
 def safe_professional(row):
     data = dict(row)
-    data["has_account"] = bool(data.pop("wachtwoord_hash", None))
+    data["has_account"] = bool(
+        data.pop("wachtwoord_hash", None) and data.get("email_verified_at")
+    )
     data["linkedin"] = safe_link(data.get("linkedin"))
     return data
 
@@ -492,6 +511,17 @@ def init_db():
             )
             db.execute(
                 "INSERT INTO naaf_schema_migrations(version) VALUES (%s)", ("004",)
+            )
+        if not db.execute(
+            "SELECT 1 FROM naaf_schema_migrations WHERE version=%s", ("005",)
+        ).fetchone():
+            db.execute(
+                (
+                    Path(__file__).parent / "migrations" / "005_operations.sql"
+                ).read_text()
+            )
+            db.execute(
+                "INSERT INTO naaf_schema_migrations(version) VALUES (%s)", ("005",)
             )
         commit_db(db)
 
@@ -989,7 +1019,12 @@ def allowed_image_file(filename: str) -> bool:
 def admin_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
-        if not session.get("is_admin"):
+        if not session.get("is_admin") or (
+            ADMIN_TOTP_SECRET
+            and session.get("admin_mfa_stamp")
+            != mfa_stamp(ADMIN_TOTP_SECRET, app.secret_key)
+        ):
+            session.clear()
             return redirect(url_for("admin_login", next=request.path))
         return view(*args, **kwargs)
 
@@ -999,7 +1034,11 @@ def admin_required(view):
 def professional_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
-        if not session.get("professional_id"):
+        if not session.get("professional_id") or not professional_session(
+            get_db(), session
+        ):
+            session.pop("professional_id", None)
+            session.pop("auth_version", None)
             return redirect(url_for("admin_login", next=request.path))
         return view(*args, **kwargs)
 
@@ -1333,7 +1372,7 @@ def contact_bedrijf():
 
 @app.route("/contact/professional", methods=["POST"])
 def contact_professional():
-    """Registreer een professional; controleer invoer, cv en eventueel wachtwoord."""
+    """Sla een aanmelding op zonder accountplicht; beheer kan direct contact opnemen."""
     # De verplichte profielgegevens worden los van de optionele gegevens gelezen.
     naam = request.form.get("naam", "").strip()
     email = request.form.get("email", "").strip().lower()
@@ -1354,9 +1393,6 @@ def contact_professional():
     cv_bestand = request.files.get("cv")
     foto_bestand = request.files.get("profielfoto")
 
-    wachtwoord = request.form.get("wachtwoord", "")
-    wachtwoord_bevestig = request.form.get("wachtwoord_bevestig", "")
-
     fouten = []
     if any(
         len(v) > n
@@ -1370,7 +1406,6 @@ def contact_professional():
             (beschikbaarheid, 30),
             (toelichting, 8000),
             (tags_ruw, 3000),
-            (wachtwoord, 128),
         )
     ) or any(c in naam for c in "\r\n"):
         flash("Een of meer velden zijn te lang of ongeldig.", "professional-error")
@@ -1399,15 +1434,6 @@ def contact_professional():
         flash("Upload je profielfoto als JPG, PNG of WEBP.", "professional-error")
         return redirect(url_for("voor_professionals") + "#professionals")
 
-    if wachtwoord and len(wachtwoord) < 8:
-        fouten.append("een wachtwoord van minimaal 8 tekens (of laat het leeg)")
-    elif wachtwoord and wachtwoord != wachtwoord_bevestig:
-        flash(
-            "De wachtwoorden komen niet overeen. Probeer het opnieuw.",
-            "professional-error",
-        )
-        return redirect(url_for("voor_professionals") + "#professionals")
-
     if fouten:
         flash(
             f"Vul in elk geval het volgende in: {', '.join(fouten)}.",
@@ -1422,11 +1448,11 @@ def contact_professional():
     ).fetchone()
     if bestaand:
         flash(
-            "Dit e-mailadres is al bekend bij ons. Log in om je profiel te beheren, "
-            "in plaats van je opnieuw aan te melden.",
+            "Ben je al eerder aangemeld? Neem contact met ons op om je gegevens te wijzigen. "
+            "Je hoeft geen account te maken.",
             "professional-error",
         )
-        return redirect(url_for("admin_login"))
+        return redirect(url_for("voor_professionals") + "#professionals")
 
     cv_opgeslagen_naam, cv_originele_naam = save_private(cv_bestand)
 
@@ -1462,7 +1488,7 @@ def contact_professional():
             cv_originele_naam,
             foto_opgeslagen_naam,
             foto_originele_naam,
-            generate_password_hash(wachtwoord) if wachtwoord else None,
+            None,  # Alleen bij vrijwillige accountactivering wordt een wachtwoord gekozen.
         ),
     )
     commit_db(db)
@@ -1496,6 +1522,7 @@ def contact_professional():
         "Met vriendelijke groet,\nTeam naaf"
     )
     send_email("We hebben je aanmelding ontvangen | naaf", confirmation_body, email)
+    # Geen automatische accountactivering: de kandidaat kan zelf later een link aanvragen.
 
     flash(
         "Bedankt voor je aanmelding! We nemen persoonlijk contact met je op zodra er een passende opdracht is.",
@@ -1527,7 +1554,7 @@ def stuur_vacature_alerts(opdracht_id, titel, sector, functie, locatie, samenvat
         db = get_db()
         rijen = db.execute(
             "SELECT email, token, regio FROM vacature_alerts "
-            "WHERE (sector = '' OR sector = %s) AND (functie = '' OR functie = %s)",
+            "WHERE confirmed_at IS NOT NULL AND (sector = '' OR sector = %s) AND (functie = '' OR functie = %s)",
             (sector or "", functie or ""),
         ).fetchall()
         verstuurd = 0
@@ -1553,12 +1580,13 @@ def stuur_vacature_alerts(opdracht_id, titel, sector, functie, locatie, samenvat
 
 @app.route("/vacature-alert", methods=["POST"])
 def vacature_alert_aanmelden():
+    """De ontvanger bevestigt de alert voordat er echte vacaturemails volgen."""
     email = request.form.get("email", "").strip().lower()
     sector = request.form.get("sector", "").strip()
     functie = request.form.get("functie", "").strip()
     regio = request.form.get("regio", "").strip()[:80]
     terug = url_for("opdrachten_lijst") + "#vacature-alert"
-    if not is_valid_email(email):
+    if len(email) > 254 or not is_valid_email(email):
         flash("Dat e-mailadres lijkt niet te kloppen.", "alert-error")
         return redirect(terug)
     if sector not in SECTOR_NAMEN:
@@ -1566,37 +1594,65 @@ def vacature_alert_aanmelden():
     if functie not in FUNCTIES:
         functie = ""
     db = get_db()
-    bestaat = db.execute(
-        "SELECT id FROM vacature_alerts WHERE lower(email) = lower(%s) AND sector = %s AND functie = %s AND lower(regio) = lower(%s)",
-        (email, sector, functie, regio),
-    ).fetchone()
-    if not bestaat:
-        token = secrets.token_urlsafe(24)
+    if rate_allowed(db, "alert-email|" + email, 3):
         db.execute(
-            "INSERT INTO vacature_alerts (aangemaakt_op, email, sector, functie, regio, token) VALUES (%s, %s, %s, %s, %s, %s)",
-            (
-                datetime.now(timezone.utc)
-                .replace(tzinfo=None)
-                .isoformat(timespec="seconds"),
+            "SELECT pg_advisory_xact_lock(hashtextextended(%s,64732019))", (email,)
+        )
+        bestaat = db.execute(
+            "SELECT id,confirmed_at,confirm_expires_at>now() AS pending FROM vacature_alerts WHERE lower(email)=%s AND sector=%s AND functie=%s AND lower(regio)=lower(%s)",
+            (email, sector, functie, regio),
+        ).fetchone()
+        if not bestaat or (not bestaat["confirmed_at"] and not bestaat["pending"]):
+            raw = secrets.token_urlsafe(32)
+            if bestaat:
+                db.execute(
+                    "UPDATE vacature_alerts SET confirm_hash=%s,confirm_expires_at=now()+interval '24 hours' WHERE id=%s",
+                    (token_hash(raw), bestaat["id"]),
+                )
+            else:
+                db.execute(
+                    """INSERT INTO vacature_alerts(aangemaakt_op,email,sector,functie,regio,token,confirm_hash,confirm_expires_at)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,now()+interval '24 hours')""",
+                    (
+                        datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                        email,
+                        sector,
+                        functie,
+                        regio,
+                        secrets.token_urlsafe(24),
+                        token_hash(raw),
+                    ),
+                )
+            commit_db(db)
+            send_email(
+                "Bevestig je NAAF-vacature-alert",
+                f"Bevestig dat je passende vacaturemails wilt ontvangen:\n{SITE_URL}/vacature-alert/bevestigen/{raw}\n\nNiet aangevraagd? Negeer deze mail.",
                 email,
-                sector,
-                functie,
-                regio,
-                token,
-            ),
-        )
-        commit_db(db)
-        send_email(
-            "Je vacature-alert bij naaf",
-            "Hoi,\n\nJe vacature-alert staat aan. Zodra er een nieuwe opdracht is die bij je voorkeuren past, krijg je een mail.\n\n"
-            f"Afmelden kan altijd: {SITE_URL}/vacature-alert/afmelden/{token}\n\nMet vriendelijke groet,\nTeam naaf",
-            email,
-        )
+            )
     flash(
-        "Gelukt! Je vacature-alert staat aan. Check je mail voor de bevestiging.",
+        "Als je alert nog niet actief is, ontvang je een bevestigingsmail. Klik op de link om je alert te activeren.",
         "alert-success",
     )
     return redirect(terug)
+
+
+@app.route("/vacature-alert/bevestigen/<token>", methods=["GET", "POST"])
+def vacature_alert_bevestigen(token):
+    """GET toont de bevestiging; alleen POST activeert de alert."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]{43}", token):
+        abort(404)
+    if request.method == "POST":
+        db = get_db()
+        if not rate_allowed(db, "alert-confirm|" + str(request.remote_addr), 15):
+            abort(429)
+        row = db.execute(
+            """UPDATE vacature_alerts SET confirmed_at=now(),confirm_hash=NULL,confirm_expires_at=NULL
+                          WHERE confirm_hash=%s AND confirm_expires_at>now() AND confirmed_at IS NULL RETURNING id""",
+            (token_hash(token),),
+        ).fetchone()
+        commit_db(db)
+        return render_template("alert_bevestigen.html", done=bool(row), invalid=not row)
+    return render_template("alert_bevestigen.html", done=False, invalid=False)
 
 
 @app.route("/vacature-alert/afmelden/<token>", methods=["GET", "POST"])
@@ -1780,7 +1836,7 @@ def opdracht_solliciteren(opdracht_id):
             "SELECT id FROM professional_aanmeldingen WHERE id=%s AND lower(email)=%s",
             (session.get("professional_id"), email),
         ).fetchone()
-        if session.get("professional_id")
+        if professional_session(db, session)
         else None
     )
 
@@ -1880,8 +1936,19 @@ def admin_login():
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         wachtwoord = request.form.get("wachtwoord", "")
+        if len(email) > 254 or len(wachtwoord) > 128:
+            flash("E-mailadres of wachtwoord onjuist.", "admin-error")
+            return redirect(url_for("admin_login"))
 
         db = get_db()
+
+        if not rate_allowed(db, "login-ip|" + str(request.remote_addr), 30):
+            return (
+                render_template(
+                    "admin_login.html", mfa_enabled=bool(ADMIN_TOTP_SECRET)
+                ),
+                429,
+            )
         key = hashlib.sha256(
             (str(request.remote_addr) + "|" + email).encode()
         ).hexdigest()
@@ -1893,16 +1960,43 @@ def admin_login():
             flash(
                 "Te veel inlogpogingen; probeer over 15 minuten opnieuw.", "admin-error"
             )
-            return render_template("admin_login.html"), 429
+            return (
+                render_template(
+                    "admin_login.html", mfa_enabled=bool(ADMIN_TOTP_SECRET)
+                ),
+                429,
+            )
         if (
             ADMIN_PASSWORD
             and email.lower() == ADMIN_EMAIL.lower()
             and secrets.compare_digest(wachtwoord.encode(), ADMIN_PASSWORD.encode())
         ):
+            if ADMIN_TOTP_SECRET and not accept_totp(
+                db,
+                email,
+                ADMIN_TOTP_SECRET,
+                request.form.get("totp_code", ""),
+                app.secret_key,
+            ):
+                # Geen beheersessie en geen fallback naar een professionalaccount.
+                db.execute(
+                    """INSERT INTO naaf_login_attempts(key_hash,attempts,expires_at)
+                       VALUES (%s,1,now()+interval '15 minutes')
+                       ON CONFLICT(key_hash) DO UPDATE SET attempts=CASE WHEN naaf_login_attempts.expires_at<now() THEN 1 ELSE naaf_login_attempts.attempts+1 END,
+                       expires_at=CASE WHEN naaf_login_attempts.expires_at<now() THEN EXCLUDED.expires_at ELSE naaf_login_attempts.expires_at END""",
+                    (key,),
+                )
+                commit_db(db)
+                flash("Ongeldige of reeds gebruikte authenticatorcode.", "admin-error")
+                return redirect(url_for("admin_login"))
             db.execute("DELETE FROM naaf_login_attempts WHERE key_hash=%s", (key,))
             commit_db(db)
             session.clear()
             session["is_admin"] = True
+            if ADMIN_TOTP_SECRET:
+                session["admin_mfa_stamp"] = mfa_stamp(
+                    ADMIN_TOTP_SECRET, app.secret_key
+                )
             session.pop("professional_id", None)
             bestemming = safe_next(request.args.get("next"), url_for("admin_account"))
             return redirect(bestemming)
@@ -1916,6 +2010,7 @@ def admin_login():
             ).fetchone()
             if (
                 professional
+                and professional["email_verified_at"]
                 and professional["wachtwoord_hash"]
                 and check_password_hash(professional["wachtwoord_hash"], wachtwoord)
             ):
@@ -1923,6 +2018,7 @@ def admin_login():
                 commit_db(db)
                 session.clear()
                 session["professional_id"] = professional["id"]
+                session["auth_version"] = professional["auth_version"]
                 session.pop("is_admin", None)
                 bestemming = safe_next(
                     request.args.get("next"), url_for("professional_dashboard")
@@ -1940,13 +2036,12 @@ def admin_login():
         flash("E-mailadres of wachtwoord onjuist.", "admin-error")
         return redirect(url_for("admin_login"))
 
-    return render_template("admin_login.html")
+    return render_template("admin_login.html", mfa_enabled=bool(ADMIN_TOTP_SECRET))
 
 
 @app.route("/admin/logout")
 def admin_logout():
-    session.pop("is_admin", None)
-    session.pop("professional_id", None)
+    session.clear()
     return redirect(url_for("index"))
 
 
@@ -2060,8 +2155,15 @@ def admin_account():
     company_count = db.execute(
         "SELECT COUNT(*) AS n FROM bedrijf_aanvragen"
     ).fetchone()["n"]
+    from operations import refresh_notifications
+
+    refresh_notifications(db, functions=FUNCTIES)
+    unread_count = db.execute(
+        "SELECT COUNT(*) AS n FROM naaf_notifications WHERE read_at IS NULL"
+    ).fetchone()["n"]
     return render_template(
         "admin_account.html",
+        unread_count=unread_count,
         inbox_count=inbox_count,
         hotlist_count=hotlist_count,
         company_count=company_count,
@@ -2960,6 +3062,19 @@ def bad_request(error):
 
 
 from admin_workflow import register_workflow
+from operations import register_operations
+
+register_operations(
+    app,
+    get_db=get_db,
+    admin_required=admin_required,
+    admin_email=ADMIN_EMAIL,
+    functions=FUNCTIES,
+)
+
+register_account_routes(
+    app, get_db=get_db, site_url=SITE_URL, send_email=lambda *args: send_email(*args)
+)
 
 register_workflow(
     app,

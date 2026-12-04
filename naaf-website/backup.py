@@ -94,8 +94,35 @@ def create_backup(destination):
     return final
 
 
+def record_backup_status(status):
+    """Zet de tijd van de laatste lokale versleutelde back-up in Systeem."""
+    import psycopg
+
+    try:
+        with psycopg.connect(
+            os.environ["DATABASE_URL"],
+            sslmode=os.environ.get("DB_SSLMODE", "require"),
+            connect_timeout=10,
+        ) as db:
+            db.execute(
+                """INSERT INTO naaf_worker_status(worker,status,last_success_at)
+                VALUES ('Versleutelde lokale back-up',%s,CASE WHEN %s='ok' THEN now() END)
+                ON CONFLICT(worker) DO UPDATE SET checked_at=now(),status=EXCLUDED.status,
+                last_success_at=coalesce(EXCLUDED.last_success_at,naaf_worker_status.last_success_at)""",
+                (status, status),
+            )
+    except Exception as exc:
+        print("Back-upstatus kon niet worden bewaard:", type(exc).__name__)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
-    print(create_backup(args.output))
+    try:
+        result = create_backup(args.output)
+    except Exception as exc:
+        record_backup_status("error")
+        raise SystemExit("Back-up mislukt: " + type(exc).__name__) from None
+    record_backup_status("ok")
+    print(result)

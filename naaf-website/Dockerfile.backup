@@ -1,0 +1,7 @@
+# PostgreSQL-clients moeten minstens even nieuw zijn als de databaseserver.
+FROM postgres:17-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends age python3 python3-venv ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN python3 -m venv /opt/naaf && /opt/naaf/bin/pip install --no-cache-dir 'psycopg[binary]>=3.1,<4' 'python-dotenv>=1,<2'
+WORKDIR /app
+COPY backup.py /app/backup.py
+ENTRYPOINT ["/opt/naaf/bin/python","/app/backup.py","--output","/secure-backups"]

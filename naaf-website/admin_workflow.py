@@ -528,41 +528,69 @@ def register_workflow(
     @bp.route("/admin/opdrachten/<int:opdracht_id>/matching", methods=["GET", "POST"])
     @admin_required
     def matching(opdracht_id):
+        """Bereken de top 4 en beheer gecontroleerde of indicatieve reisafstanden."""
+        from travel_routes import configured, distance_for_person, save_estimates
+
         db = get_db()
         job = db.execute(
             "SELECT * FROM opdrachten WHERE id=%s", (opdracht_id,)
         ).fetchone()
         if not job:
             abort(404)
-        if request.method == "POST":
-            try:
-                person_id = int(request.form.get("professional_id", ""))
-                km = int(request.form.get("distance_km", ""))
-                if not 0 <= km <= 1000:
-                    raise ValueError
-                if not db.execute(
-                    "SELECT 1 FROM naaf_candidate_preferences WHERE professional_id=%s AND hotlist",
-                    (person_id,),
-                ).fetchone():
-                    raise ValueError
-                db.execute(
-                    "INSERT INTO naaf_match_distances VALUES (%s,%s,%s) ON CONFLICT(opdracht_id,professional_id) DO UPDATE SET distance_km=EXCLUDED.distance_km",
-                    (opdracht_id, person_id, km),
-                )
-                commit_db(db)
-            except ValueError:
-                flash("Ongeldige kandidaat of afstand.", "admin-error")
-            return redirect(url_for("workflow.matching", opdracht_id=opdracht_id))
         people = db.execute(
-            """SELECT p.id,p.naam,p.vakgebied,p.woonplaats,p.beschikbaarheid,p.voorkeur,p.tags_json,p.ervaring,
-                c.*,dist.distance_km FROM professional_aanmeldingen p
-                JOIN naaf_candidate_preferences c ON c.professional_id=p.id
-                LEFT JOIN naaf_match_distances dist ON dist.professional_id=p.id AND dist.opdracht_id=%s
-                WHERE c.hotlist""",
+            """SELECT p.id,p.naam,p.vakgebied,p.woonplaats,p.beschikbaarheid,p.voorkeur,p.tags_json,p.ervaring,c.*,
+                      dist.distance_km,dist.distance_source,dist.origin_city,dist.destination_city
+                 FROM professional_aanmeldingen p JOIN naaf_candidate_preferences c ON c.professional_id=p.id
+                 LEFT JOIN naaf_match_distances dist ON dist.professional_id=p.id AND dist.opdracht_id=%s
+                 WHERE c.hotlist""",
             (opdracht_id,),
         ).fetchall()
+        people = [{**p, **distance_for_person(p, p, job)} for p in people]
+        if request.method == "POST":
+            if request.form.get("action") == "estimate":
+                try:
+                    if request.form.get("privacy_confirm") != "yes":
+                        raise ValueError(
+                            "Bevestig het gebruik van uitsluitend woonplaatsnamen."
+                        )
+                    n, failed = save_estimates(
+                        db, job, [p for p in people if today_available(p)]
+                    )
+                    flash(
+                        f"{n} indicatieve routes berekend; {failed} niet beschikbaar. Controleer de werkelijke reisafstand.",
+                        "admin-success",
+                    )
+                except ValueError as exc:
+                    flash(str(exc), "admin-error")
+            else:
+                try:
+                    person_id = int(request.form.get("professional_id", ""))
+                    km = int(request.form.get("distance_km", ""))
+                    person = next((p for p in people if p["id"] == person_id), None)
+                    if person is None or not 0 <= km <= 1000:
+                        raise ValueError
+                    db.execute(
+                        """INSERT INTO naaf_match_distances(opdracht_id,professional_id,distance_km,distance_source,calculated_at,origin_city,destination_city)
+                     VALUES (%s,%s,%s,'manual',now(),%s,%s)
+                     ON CONFLICT(opdracht_id,professional_id) DO UPDATE SET distance_km=EXCLUDED.distance_km,distance_source='manual',calculated_at=now(),origin_city=EXCLUDED.origin_city,destination_city=EXCLUDED.destination_city""",
+                        (
+                            opdracht_id,
+                            person_id,
+                            km,
+                            person.get("woonplaats"),
+                            job.get("locatie"),
+                        ),
+                    )
+                    commit_db(db)
+                except ValueError:
+                    flash("Ongeldige kandidaat of afstand.", "admin-error")
+            return redirect(url_for("workflow.matching", opdracht_id=opdracht_id))
         return render_template(
-            "admin_matching.html", job=job, people=people, matches=top_four(job, people)
+            "admin_matching.html",
+            job=job,
+            people=people,
+            matches=top_four(job, people),
+            routes_configured=configured(),
         )
 
     app.register_blueprint(bp)

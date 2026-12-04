@@ -2,6 +2,9 @@
   <a href="{{ url_for('admin_account') }}" class="{{ 'active' if request.endpoint == 'admin_account' }}">Dashboard</a>
   <a href="{{ url_for('workflow.inbox') }}" class="{{ 'active' if request.endpoint in ['workflow.inbox','workflow.draft'] }}">Vacature-inbox</a>
   <a href="{{ url_for('workflow.hotlist') }}" class="{{ 'active' if request.endpoint == 'workflow.hotlist' }}">Hotlist</a>
+  <a href="{{ url_for('ops.notifications') }}" class="{{ 'active' if request.endpoint == 'ops.notifications' }}">Meldingen</a>
+  <a href="{{ url_for('ops.crm') }}" class="{{ 'active' if request.endpoint in ['ops.crm','ops.crm_detail'] }}">CRM</a>
+  <a href="{{ url_for('ops.system') }}">Systeem</a>
   <a href="{{ url_for('admin_dashboard') }}" class="{{ 'active' if request.endpoint == 'admin_dashboard' }}">Opdrachten</a>
   <a href="{{ url_for('admin_aanvragen') }}" class="{{ 'active' if request.endpoint == 'admin_aanvragen' }}">Aanvragen (bedrijven)</a>
   <a href="{{ url_for('admin_professionals') }}" class="{{ 'active' if request.endpoint == 'admin_professionals' }}">Professionals</a>

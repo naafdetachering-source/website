@@ -5,6 +5,7 @@
   <section style="padding-top:24px; padding-bottom:96px;">
     <div class="wrap" style="max-width:820px;">
       {% include "_admin_nav.html" %}
+<p><a class="btn btn-outline" href="{{ url_for('ops.crm_detail', professional_id=professional.id) }}">CRM en contactgeschiedenis</a></p>
 
       <a href="{{ url_for('admin_professionals') }}" class="form-note" style="display:inline-block;margin:24px 0;">Alle professionals</a>
 

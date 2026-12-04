@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block title %}Vacature-alert bevestigen | NAAF{% endblock %}{% block content %}
+<section class="intake-page"><div class="wrap" style="max-width:540px"><div class="workflow-panel"><h1>Vacature-alert bevestigen</h1>
+{% if done %}<p>Je alert is actief. Je kunt je altijd afmelden via de e-mails.</p>{% elif invalid %}<p>De link is verlopen of al gebruikt. <a href="{{ url_for('opdrachten_lijst') }}#vacature-alert">Vraag een nieuwe alert aan.</a></p>{% else %}<p>Ontvang alleen passende technische opdrachten per mail.</p><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-blue">Bevestig mijn alert</button></form>{% endif %}</div></div></section>{% endblock %}

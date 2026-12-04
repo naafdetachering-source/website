@@ -1,19 +1,35 @@
 {% extends "base.html" %}
 {% block title %}Contact | naaf{% endblock %}
 {% block content %}
-  <section style="padding-top:64px; padding-bottom:72px;">
-    <div class="wrap" style="max-width:760px;">
-      <div class="section-head">
-        <h2>Contact</h2>
-        <p>Een vraag over een opdracht of over inschrijven? We reageren persoonlijk.</p>
+  <section class="intake-page contact-page" aria-labelledby="contact-heading">
+    <div class="wrap contact-wrap">
+      <div class="contact-heading">
+        <span class="dual-kicker">Persoonlijk contact</span>
+        <h1 id="contact-heading">Waar kunnen we je mee helpen?</h1>
+        <p>Op zoek naar een technische opdracht of een passende professional? Neem gerust contact met ons op.</p>
       </div>
-      <p style="margin-bottom:8px;">E-mail: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>
-      {% if contact_telefoon %}<p style="margin-bottom:8px;">Telefoon: <a href="tel:{{ contact_telefoon_href }}">{{ contact_telefoon }}</a></p>{% endif %}
-      {% if vestigingsplaats %}<p style="margin-bottom:8px;">Vestiging: {{ vestigingsplaats }}</p>{% endif %}
-      <p style="margin-top:28px;">
-        <a href="{{ url_for('voor_bedrijven') }}" class="btn btn-blue">Ik zoek een professional</a>
-        <a href="{{ url_for('voor_professionals') }}" class="btn btn-ghost-light" style="margin-left:8px;">Ik ben professional</a>
-      </p>
+      <div class="contact-card">
+        <h2>Neem contact op</h2>
+        <dl class="contact-details">
+          <div><dt>E-mail</dt><dd><a href="mailto:{{ contact_email }}">{{ contact_email }}</a></dd></div>
+          {% if contact_telefoon %}<div><dt>Telefoon</dt><dd><a href="tel:{{ contact_telefoon_href }}">{{ contact_telefoon }}</a></dd></div>{% endif %}
+          {% if vestigingsplaats %}<div><dt>Vestiging</dt><dd>{{ vestigingsplaats }}</dd></div>{% endif %}
+        </dl>
+        <a href="mailto:{{ contact_email }}" class="btn btn-blue contact-mail">Stuur ons een e-mail</a>
+        {% if contact_telefoon %}<a href="tel:{{ contact_telefoon_href }}" class="btn btn-outline contact-mail">Bel ons</a>{% endif %}
+      </div>
+      <div class="contact-routes">
+        <div class="contact-card">
+          <h2>Ik ben professional</h2>
+          <p>Schrijf je vrijblijvend in voor technische opdrachten. Geen account nodig.</p>
+          <a href="{{ url_for('voor_professionals') }}" class="btn btn-amber">Meld je aan</a>
+        </div>
+        <div class="contact-card">
+          <h2>Ik zoek een professional</h2>
+          <p>Vertel ons welk technisch talent je nodig hebt voor jouw organisatie.</p>
+          <a href="{{ url_for('voor_bedrijven') }}" class="btn btn-outline">Plaats een aanvraag</a>
+        </div>
+      </div>
     </div>
   </section>
 {% endblock %}

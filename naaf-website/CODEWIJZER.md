@@ -52,3 +52,14 @@ python -m pytest -q
 De integratietesten gebruiken `TEST_DATABASE_URL` en een aparte
 PostgreSQL-testdatabase. Gebruik daarvoor **nooit** je productie-URL. Zie
 `WORKFLOW.md` voor de volledige uitrol- en beveiligingsprocedure.
+
+## Prioriteitsfunctionaliteiten
+
+| Bestand | Verantwoordelijkheid |
+|---|---|
+| `account_security.py` | E-mailverificatie, resetlinks, TOTP en intrekking sessies |
+| `operations.py` | CRM, werkvoorraad, deadlines en systeemstatus |
+| `travel_routes.py` | Indicatieve autoroutes op basis van woonplaatscentra |
+| `migrations/005_operations.sql` | Additieve beveiligde tabellen en accountkolommen |
+| `scripts/daily_backup.sh` | Versleutelde back-up op VPS; stopt diensten tijdelijk en herstart ze |
+| `Dockerfile.backup` | Afzonderlijk back-upimage met pg_dump en age |

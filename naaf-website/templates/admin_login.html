@@ -9,9 +9,9 @@
         <p>Voor technische professionals (je eigen profiel &amp; sollicitaties) en voor het beheerpaneel.</p>
       </div>
 
-      {% with messages = get_flashed_messages(with_categories=true, category_filter=['admin-error']) %}
+      {% with messages = get_flashed_messages(with_categories=true, category_filter=['admin-error','admin-success']) %}
         {% for category, message in messages %}
-          <div class="flash error">{{ message }}</div>
+          <div class="flash {{ 'success' if category == 'admin-success' else 'error' }}">{{ message }}</div>
         {% endfor %}
       {% endwith %}
 
@@ -19,15 +19,17 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="field">
           <label for="a-email">E-mailadres</label>
-          <input id="a-email" name="email" type="text" required autofocus>
+          <input id="a-email" name="email" type="text" required autofocus autocomplete="username" maxlength="254">
         </div>
         <div class="field">
           <label for="a-wachtwoord">Wachtwoord</label>
-          <input id="a-wachtwoord" name="wachtwoord" type="password" required>
+          <input id="a-wachtwoord" name="wachtwoord" type="password" required maxlength="128" autocomplete="current-password">
         </div>
+        {% if mfa_enabled %}<div class="field"><label for="totp">Beheerderscode (alleen beheerder)</label><input id="totp" name="totp_code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"></div>{% endif %}
         <button type="submit" class="btn btn-blue">Inloggen</button>
       </form>
-      <p class="form-note" style="margin-top:16px;">Nog geen professional-account? <a href="{{ url_for('voor_professionals') }}">Meld je hier aan</a>.</p>
+      <p><a href="{{ url_for('accounts.request_link') }}">Account activeren of wachtwoord vergeten?</a></p>
+      <p class="form-note" style="margin-top:16px;">Wil je je inschrijven? <a href="{{ url_for('voor_professionals') }}">Aanmelden kan zonder account</a>.</p>
     </div>
   </section>
 

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Wachtwoord instellen | naaf{% endblock %}
+{% block content %}
+<section class="intake-page"><div class="wrap" style="max-width:540px"><div class="workflow-panel"><h1>Wachtwoord instellen</h1>
+{% if unavailable %}<p>Deze link is ongeldig, verlopen of al gebruikt. <a href="{{ url_for('accounts.request_link') }}">Vraag een nieuwe link aan.</a></p>
+{% else %}<p>Kies een nieuw wachtwoord van minimaal 12 tekens.</p>
+{% for message in get_flashed_messages(category_filter=['account-info']) %}<p class="flash error">{{ message }}</p>{% endfor %}
+<form method="post" class="intake-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="field"><label for="wachtwoord">Wachtwoord</label><input id="wachtwoord" name="wachtwoord" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div>
+<div class="field"><label for="bevestig">Herhaal wachtwoord</label><input id="bevestig" name="bevestig" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div>
+<button class="btn btn-blue">Bevestig account en wachtwoord</button></form>{% endif %}</div></div></section>
+{% endblock %}

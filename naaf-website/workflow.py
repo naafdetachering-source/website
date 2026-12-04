@@ -371,12 +371,24 @@ def score_candidate(job, person, today=None):
         reasons.append("Woon-werkafstand of gewenste regio is niet bevestigd.")
     if person.get("max_distance_km") is not None and mode != "Remote":
         distance = person.get("distance_km")
-        if distance is not None and distance > person["max_distance_km"]:
+        estimated = person.get("distance_source") == "estimate"
+        if (
+            distance is not None
+            and distance > person["max_distance_km"]
+            and not estimated
+        ):
             return None
         if distance is not None:
-            reasons.append(
-                f"Gecontroleerde reisafstand {distance} km, binnen maximum {person['max_distance_km']} km."
-            )
+            if estimated:
+                reasons.append(
+                    f"Indicatieve autoreis tussen plaatscentra: {distance} km, gewenst maximaal {person['max_distance_km']} km. Controleer de echte route."
+                )
+                if distance > person["max_distance_km"]:
+                    score = max(0, score - 12)
+            else:
+                reasons.append(
+                    f"Gecontroleerde reisafstand {distance} km, binnen maximum {person['max_distance_km']} km."
+                )
         else:
             reasons.append(
                 f"Maximaal {person['max_distance_km']} km gewenst; werkelijke routeafstand nog controleren."

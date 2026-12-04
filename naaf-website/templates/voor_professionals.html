@@ -17,7 +17,7 @@
           <li><svg class="mark" viewBox="0 0 24 24" fill="none"><path d="M4 12 L10 18 L20 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Jij bepaalt welke opdrachten bij je passen</li>
         </ul>
 
-        <div class="intake-form-head"><h2>Jouw gegevens</h2><p>Vul de gegevens hieronder in. Velden met (optioneel) mag je leeg laten.</p></div>
+        <div class="intake-form-head"><h2>Jouw gegevens</h2><p>Schrijf je vrijblijvend in. Je hoeft geen account te maken of wachtwoord te kiezen.</p></div>
         {% with messages = get_flashed_messages(with_categories=true, category_filter=['professional-success','professional-error']) %}
           {% for category, message in messages %}
             <div class="flash {{ 'success' if category == 'professional-success' else 'error' }}">{{ message }}</div>
@@ -113,22 +113,12 @@
               <textarea id="p-toelichting" name="toelichting" placeholder="Ervaring, type opdrachten waar je naar op zoek bent, etc."></textarea>
             </div>
 
-            <div class="form-row">
-              <div class="field">
-                <label for="p-wachtwoord">Wachtwoord <span class="optional">(optioneel, om later in te loggen)</span></label>
-                <input id="p-wachtwoord" name="wachtwoord" type="password" autocomplete="new-password" minlength="8">
-                <p class="form-note" style="margin:2px 0 0;">Minimaal 8 tekens. Zonder wachtwoord ben je ook gewoon aangemeld.</p>
-              </div>
-              <div class="field">
-                <label for="p-wachtwoord-bevestig">Wachtwoord bevestigen</label>
-                <input id="p-wachtwoord-bevestig" name="wachtwoord_bevestig" type="password" autocomplete="new-password" minlength="8">
-              </div>
-            </div>
           </details>
 
+          <p class="form-note">Na je aanmelding nemen we persoonlijk contact op via e-mail of telefoon zodra er een passende opdracht is.</p>
           <p class="form-privacy">We gebruiken je gegevens om je aanvraag te behandelen en contact met je op te nemen. Lees onze <a href="{{ url_for('privacy') }}">privacyverklaring</a>.</p>
           <button type="submit" class="btn btn-amber">Meld je aan als professional</button>
-          <p class="form-note">Liever direct mailen? Stuur je gegevens naar <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>. Al aangemeld? <a href="{{ url_for('admin_login') }}">Log hier in</a>.</p>
+          <p class="form-note">Liever direct mailen? Stuur je gegevens naar <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>. Wil je later zelf je profiel beheren? <a href="{{ url_for('admin_login') }}">Ga naar je kandidatenaccount</a> (optioneel).</p>
         </form>
       </div>
 

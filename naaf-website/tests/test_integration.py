@@ -225,6 +225,13 @@ def test_beide_aanmeldformulieren(demo, monkeypatch):
         html = client.get(path).get_data(as_text=True)
         assert "intake-centered" in html and "intake-card" in html
         assert "privacyverklaring" in html
+        assert 'name="wachtwoord"' not in html
+        assert 'name="wachtwoord_bevestig"' not in html
+    contact = client.get("/contact").get_data(as_text=True)
+    assert "contact-routes" in contact
+    assert 'class="btn btn-ghost-light"' not in contact
+    assert "Stuur ons een e-mail" in contact
+    assert "Plaats een aanvraag" in contact
     with client.session_transaction() as sessie:
         sessie["csrf_token"] = "test-intake"
 
@@ -265,11 +272,320 @@ def test_beide_aanmeldformulieren(demo, monkeypatch):
             "SELECT functie FROM bedrijf_aanvragen WHERE email=%s", (bedrijf_email,)
         ).fetchone()
         kandidaat = db.execute(
-            "SELECT vakgebied, cv_bestandsnaam FROM professional_aanmeldingen WHERE email=%s",
+            "SELECT vakgebied, cv_bestandsnaam, wachtwoord_hash FROM professional_aanmeldingen WHERE email=%s",
             (kandidaat_email,),
         ).fetchone()
         assert bedrijf["functie"] == "Werkvoorbereider"
         assert kandidaat["vakgebied"] == "Installatie- en elektrotechniek"
+        assert kandidaat["wachtwoord_hash"] is None
+        assert (
+            db.execute(
+                "SELECT count(*) AS n FROM naaf_account_tokens WHERE email=%s",
+                (kandidaat_email,),
+            ).fetchone()["n"]
+            == 0
+        )
         cv = Path(demo.UPLOAD_FOLDER) / kandidaat["cv_bestandsnaam"]
         assert cv.is_file() and cv.stat().st_mode & 0o777 == 0o600
     assert {bedrijf_email, kandidaat_email}.issubset({adres for _, adres in berichten})
+    assert [subject for subject, adres in berichten if adres == kandidaat_email] == [
+        "We hebben je aanmelding ontvangen | naaf"
+    ]
+
+
+def test_account_link_ownership_and_reset(demo, monkeypatch):
+    """Mailboxeigenaar kiest het wachtwoord; reset maakt eerdere sessies ongeldig."""
+    import re
+    from werkzeug.security import generate_password_hash
+    from account_security import issue_account_link, token_hash
+
+    email = f"auth-{uuid.uuid4().hex}@example.com"
+    messages = []
+
+    def fake_send(subject, body, to):
+        messages.append((subject, body, to))
+        return True
+
+    monkeypatch.setattr(demo, "send_email", fake_send)
+
+    with demo.app.app_context():
+        db = demo.get_db()
+        row = db.execute(
+            """INSERT INTO professional_aanmeldingen(aangemaakt_op,naam,email,vakgebied,wachtwoord_hash)
+                         VALUES ('2026-12-04','Test auth',%s,'Installatie- en elektrotechniek',%s) RETURNING id""",
+            (email, generate_password_hash("Before verification!")),
+        ).fetchone()
+        db.commit()
+        ident = row["id"]
+        assert issue_account_link(db, email, "https://naafdetachering.nl", fake_send)
+        token = re.search(r"/bevestigen/([A-Za-z0-9_-]+)", messages[-1][1]).group(1)
+        assert db.execute(
+            "SELECT token_hash FROM naaf_account_tokens WHERE professional_id=%s",
+            (ident,),
+        ).fetchone()["token_hash"] == token_hash(token)
+        assert token_hash(token) != token
+    client = demo.app.test_client()
+    with client.session_transaction() as s:
+        s["csrf_token"] = "auth"
+    old = client.post(
+        "/admin/login",
+        data={
+            "csrf_token": "auth",
+            "email": email,
+            "wachtwoord": "Before verification!",
+        },
+    )
+    # Not verified, no session yet.
+    assert "/admin/login" in old.location
+    with client.session_transaction() as s:
+        assert not s.get("professional_id")
+    path = "/account/bevestigen/" + token
+    assert client.get(path).status_code == 200
+    assert client.get(path).headers["Referrer-Policy"] == "no-referrer"
+    assert (
+        client.post(
+            path,
+            data={
+                "csrf_token": "auth",
+                "wachtwoord": "Nieuw wachtwoord 123!",
+                "bevestig": "Nieuw wachtwoord 123!",
+            },
+        ).status_code
+        == 302
+    )
+    with client.session_transaction() as s:
+        s["csrf_token"] = "auth"
+    assert (
+        client.post(
+            path,
+            data={
+                "csrf_token": "auth",
+                "wachtwoord": "Ander wachtwoord 123!",
+                "bevestig": "Ander wachtwoord 123!",
+            },
+        ).status_code
+        == 400
+    )
+    assert client.post(
+        "/admin/login",
+        data={
+            "csrf_token": "auth",
+            "email": email,
+            "wachtwoord": "Nieuw wachtwoord 123!",
+        },
+    ).location.endswith("/professional")
+    assert client.get("/professional").status_code == 200
+    with demo.app.app_context():
+        db = demo.get_db()
+        assert issue_account_link(db, email, "https://naafdetachering.nl", fake_send)
+        reset = re.search(r"/bevestigen/([A-Za-z0-9_-]+)", messages[-1][1]).group(1)
+    other = demo.app.test_client()
+    with other.session_transaction() as s:
+        s["csrf_token"] = "reset"
+    assert (
+        other.post(
+            "/account/bevestigen/" + reset,
+            data={
+                "csrf_token": "reset",
+                "wachtwoord": "Nieuw herstel 456!",
+                "bevestig": "Nieuw herstel 456!",
+            },
+        ).status_code
+        == 302
+    )
+    assert client.get("/professional").status_code == 302
+    # Account routes ignore unknown emails and do not send real mail.
+    with demo.app.app_context():
+        assert not issue_account_link(
+            demo.get_db(),
+            "unknown@example.com",
+            "https://naafdetachering.nl",
+            fake_send,
+        )
+
+
+def test_admin_mfa_and_replay(demo, monkeypatch):
+    import account_security
+
+    secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+    monkeypatch.setattr(demo, "ADMIN_TOTP_SECRET", secret)
+    monkeypatch.setattr(account_security.time, "time", lambda: 59)
+    client = demo.app.test_client()
+    with client.session_transaction() as s:
+        s["csrf_token"] = "mfa"
+        s["is_admin"] = True
+    assert client.get("/admin/account").status_code == 302
+    with client.session_transaction() as s:
+        s["csrf_token"] = "mfa"
+    form = {
+        "csrf_token": "mfa",
+        "email": demo.ADMIN_EMAIL,
+        "wachtwoord": demo.ADMIN_PASSWORD,
+    }
+    assert client.post("/admin/login", data=form).location.endswith("/admin/login")
+    assert client.post(
+        "/admin/login", data={**form, "totp_code": "287082"}
+    ).location.endswith("/admin/account")
+    assert client.get("/admin/account").status_code == 200
+    other = demo.app.test_client()
+    with other.session_transaction() as s:
+        s["csrf_token"] = "mfa"
+    assert other.post(
+        "/admin/login", data={**form, "totp_code": "287082"}
+    ).location.endswith("/admin/login")
+    assert other.get("/admin/account").status_code == 302
+
+
+def test_crm_deadline_notifications_private(demo):
+    from operations import refresh_notifications
+    from datetime import date
+
+    future = date.today() + timedelta(days=2)
+    with demo.app.app_context():
+        db = demo.get_db()
+        email = f"crm-{uuid.uuid4().hex}@example.com"
+        person = db.execute(
+            """INSERT INTO professional_aanmeldingen(aangemaakt_op,naam,email,vakgebied)
+                            VALUES ('2026-12-04','Test kandidaat',%s,'Installatie- en elektrotechniek') RETURNING id""",
+            (email,),
+        ).fetchone()
+        job = db.execute(
+            """INSERT INTO opdrachten(aangemaakt_op,titel,functiegebied,locatie,samenvatting,omschrijving,sollicitatie_deadline)
+                         VALUES ('2026-12-04','Test deadline','Elektromonteur','Haarlem','Test','Test',%s) RETURNING id""",
+            (future.isoformat(),),
+        ).fetchone()
+        db.commit()
+    c = demo.app.test_client()
+    path = f"/admin/crm/{person['id']}"
+    assert c.get(path).status_code == 302
+    assert c.get("/admin/meldingen").status_code == 302
+    with c.session_transaction() as s:
+        s["csrf_token"] = "crm"
+        s["is_admin"] = True
+    assert (
+        c.post(
+            path,
+            data={
+                "csrf_token": "crm",
+                "action": "profile",
+                "stage": "intake",
+                "followup_on": date.today().isoformat(),
+            },
+        ).status_code
+        == 302
+    )
+    assert (
+        c.post(
+            path,
+            data={
+                "csrf_token": "crm",
+                "action": "contact",
+                "channel": "telefoon",
+                "summary": "Private testnotitie",
+            },
+        ).status_code
+        == 302
+    )
+    assert b"Private testnotitie" in c.get(path).data
+    assert c.get("/admin/crm").status_code == 200
+    assert c.get("/admin/systeem").status_code == 200
+    assert c.get("/admin/meldingen").status_code == 200
+    with demo.app.app_context():
+        db = demo.get_db()
+        refresh_notifications(db, functions=demo.FUNCTIES)
+        refresh_notifications(db, functions=demo.FUNCTIES)
+        notif = db.execute(
+            "SELECT id FROM naaf_notifications WHERE professional_id=%s AND kind='followup'",
+            (person["id"],),
+        ).fetchall()
+        assert len(notif) == 1
+        assert (
+            db.execute(
+                "SELECT count(*) AS n FROM naaf_notifications WHERE opdracht_id=%s AND kind='deadline'",
+                (job["id"],),
+            ).fetchone()["n"]
+            == 1
+        )
+    assert (
+        c.post(
+            "/admin/meldingen", data={"csrf_token": "crm", "id": str(notif[0]["id"])}
+        ).status_code
+        == 302
+    )
+    with demo.app.app_context():
+        db = demo.get_db()
+        assert db.execute(
+            "SELECT read_at FROM naaf_notifications WHERE id=%s", (notif[0]["id"],)
+        ).fetchone()["read_at"]
+        # The test database has an anon role from the earlier security test.
+        anon = db.execute(
+            "SELECT has_table_privilege('anon','naaf_crm_contacts','SELECT') AS permitted"
+        ).fetchone()
+        assert not anon["permitted"]
+
+
+def test_vacature_alert_double_optin(demo, monkeypatch):
+    import re
+
+    messages = []
+
+    def fake_send(subject, body, to, *args, **kwargs):
+        messages.append((subject, body, to))
+        return True
+
+    monkeypatch.setattr(demo, "send_email", fake_send)
+    email = f"alert-{uuid.uuid4().hex}@example.com"
+    client = demo.app.test_client()
+    with client.session_transaction() as s:
+        s["csrf_token"] = "alert"
+    assert (
+        client.post(
+            "/vacature-alert",
+            data={
+                "csrf_token": "alert",
+                "email": email,
+                "functie": "Elektromonteur",
+                "regio": "Testregio",
+            },
+        ).status_code
+        == 302
+    )
+    token = re.search(r"/bevestigen/([A-Za-z0-9_-]+)", messages[-1][1]).group(1)
+    with demo.app.app_context():
+        db = demo.get_db()
+        assert (
+            db.execute(
+                "SELECT confirmed_at FROM vacature_alerts WHERE email=%s", (email,)
+            ).fetchone()["confirmed_at"]
+            is None
+        )
+        before = len(messages)
+        demo.stuur_vacature_alerts(
+            1,
+            "Test",
+            "Installatie- en elektrotechniek",
+            "Elektromonteur",
+            "Testregio",
+            "Test",
+        )
+        assert len(messages) == before
+    path = "/vacature-alert/bevestigen/" + token
+    assert client.get(path).status_code == 200
+    assert client.post(path, data={"csrf_token": "alert"}).status_code == 200
+    with demo.app.app_context():
+        db = demo.get_db()
+        row = db.execute(
+            "SELECT confirmed_at,confirm_hash FROM vacature_alerts WHERE email=%s",
+            (email,),
+        ).fetchone()
+        assert row["confirmed_at"] and row["confirm_hash"] is None
+        before = len(messages)
+        demo.stuur_vacature_alerts(
+            1,
+            "Test",
+            "Installatie- en elektrotechniek",
+            "Elektromonteur",
+            "Testregio",
+            "Test",
+        )
+        assert len(messages) == before + 1 and messages[-1][2] == email

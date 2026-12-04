@@ -11,3 +11,6 @@ naaf-website/*.log
 naaf-website/.pytest_cache/
 naaf-website/.test-pg/
 naaf-website/pytest-of-*/
+naaf-website/backups/
+naaf-website/.naaf-backup.lock
+*.tar.gz.age

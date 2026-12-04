@@ -1,0 +1,11 @@
+[Unit]
+Description=NAAF dagelijkse versleutelde back-up
+After=docker.service
+Requires=docker.service
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/naaf/naaf-website
+# Pas WorkingDirectory en EnvironmentFile aan naar jouw VPS. Alleen beheer leest dit bestand.
+EnvironmentFile=-/etc/naaf/backup.env
+ExecStart=/bin/bash scripts/daily_backup.sh
+TimeoutStartSec=1800

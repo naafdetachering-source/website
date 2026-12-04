@@ -1,0 +1,8 @@
+[Unit]
+Description=NAAF dagelijkse versleutelde back-up om 03:00
+[Timer]
+OnCalendar=*-*-* 03:00:00 Europe/Amsterdam
+Persistent=true
+Unit=naaf-backup.service
+[Install]
+WantedBy=timers.target

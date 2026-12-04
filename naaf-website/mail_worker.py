@@ -97,25 +97,64 @@ def process_queue():
     return False
 
 
+def update_status(name, status):
+    """Bewaar alleen status en tijd, nooit mailinhoud of inloggegevens."""
+    from app import app, get_db
+    from operations import worker_status
+
+    with app.app_context():
+        worker_status(get_db(), name, status)
+
+
+def run_cycle():
+    """Elke ronde is onafhankelijk: inbox, AI en interne werkvoorraad."""
+    from app import app, get_db, FUNCTIES
+    from operations import refresh_notifications
+
+    imap_ready = all(
+        os.environ.get(key)
+        for key in ("IMAP_HOST", "IMAP_USER", "IMAP_PASSWORD", "IMAP_ALLOWED_SENDERS")
+    )
+    try:
+        if imap_ready:
+            count = poll_once()
+            update_status("Vacature-inbox", "ok")
+            print("Nieuwe concepten:", count, flush=True)
+        else:
+            update_status("Vacature-inbox", "disabled")
+    except Exception as exc:
+        print("Inboxverwerking mislukt:", type(exc).__name__, flush=True)
+        update_status("Vacature-inbox", "error")
+    try:
+        if os.environ.get("IMAP_AI_AUTOMATIC") == "1" and os.environ.get(
+            "GROQ_API_KEY"
+        ):
+            process_queue()
+            # Status betreft bereikbaarheid van de wachtrij, niet een succesvolle externe AI-aanroep.
+            update_status("AI-wachtrij", "ok")
+        else:
+            update_status("AI-wachtrij", "disabled")
+    except Exception as exc:
+        print("AI-wachtrij tijdelijk niet bereikbaar:", type(exc).__name__, flush=True)
+        update_status("AI-wachtrij", "error")
+    with app.app_context():
+        refresh_notifications(get_db(), functions=FUNCTIES)
+    update_status("Werkvoorraad", "ok")
+
+
 if __name__ == "__main__":
     import argparse
 
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--watch", action="store_true")
     args = parser.parse_args()
     while True:
         try:
-            print("Nieuwe concepten:", poll_once(), flush=True)
+            run_cycle()
         except Exception as exc:
-            print("Inboxverwerking mislukt:", type(exc).__name__, flush=True)
+            print("Worker tijdelijk niet bereikbaar:", type(exc).__name__, flush=True)
             if not args.watch:
                 raise
-        try:
-            print("AI-wachtrij verwerkt:", process_queue(), flush=True)
-        except Exception as exc:
-            print(
-                "AI-wachtrij tijdelijk niet bereikbaar:", type(exc).__name__, flush=True
-            )
         if not args.watch:
             break
         time.sleep(120)

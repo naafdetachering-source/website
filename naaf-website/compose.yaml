@@ -28,5 +28,16 @@ services:
     depends_on:
       web:
         condition: service_healthy
+  backup:
+    build:
+      context: .
+      dockerfile: Dockerfile.backup
+    profiles: ["backup"]
+    env_file: .env
+    environment:
+      UPLOAD_FOLDER: /data/private
+    volumes:
+      - private_data:/data/private:ro
+      - ${BACKUP_DIR:-./backups}:/secure-backups
 volumes:
   private_data:
