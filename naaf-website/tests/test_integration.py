@@ -589,3 +589,38 @@ def test_vacature_alert_double_optin(demo, monkeypatch):
             "Test",
         )
         assert len(messages) == before + 1 and messages[-1][2] == email
+
+
+def test_n8n_ingest_deduplicates_and_never_publishes(demo, monkeypatch):
+    import base64
+    from email.message import EmailMessage
+
+    token = "test-only-" + "a" * 40
+    tag = "test-n8n-" + uuid.uuid4().hex
+    monkeypatch.setenv("NAAF_N8N_TOKEN", token)
+    monkeypatch.setenv("NAAF_N8N_ALLOWED_SENDERS", "vacatures@example.com")
+    monkeypatch.setenv("NAAF_N8N_AI_AUTOMATIC", "1")
+    mail = EmailMessage()
+    mail["Subject"] = tag
+    mail["From"] = "vacatures@example.com"
+    mail["To"] = "inbox@example.com"
+    mail["Message-ID"] = f"<{tag}@example.com>"
+    mail.set_content("Elektromonteur, 40 uur, VCA vereist.")
+    body = {"gmail_id": tag, "raw": base64.urlsafe_b64encode(mail.as_bytes()).decode()}
+    headers = {"Authorization": "Bearer " + token}
+    client = demo.app.test_client()
+    with demo.app.app_context():
+        before = demo.get_db().execute("SELECT count(*) AS n FROM opdrachten").fetchone()["n"]
+    first = client.post("/api/n8n/vacaturemail", headers=headers, json=body)
+    assert first.status_code == 201
+    second = client.post("/api/n8n/vacaturemail", headers=headers, json=body)
+    assert second.status_code == 200 and not second.json["created"]
+    assert second.json["draft_id"] == first.json["draft_id"]
+    identifier = uuid.UUID(first.json["draft_id"])
+    with demo.app.app_context():
+        db = demo.get_db()
+        draft = db.execute("SELECT status, published_opdracht_id FROM naaf_job_drafts WHERE id=%s", (identifier,)).fetchone()
+        assert draft["status"] == "concept" and draft["published_opdracht_id"] is None
+        queue = db.execute("SELECT status FROM naaf_ai_jobs WHERE draft_id=%s", (identifier,)).fetchone()
+        assert queue["status"] == "queued"
+        assert db.execute("SELECT count(*) AS n FROM opdrachten").fetchone()["n"] == before

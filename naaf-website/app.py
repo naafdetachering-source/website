@@ -54,6 +54,7 @@ from security import (
     store_upload,
 )
 from vacature_filters import EXTRA_FILTERS, lees_filters, filter_opdrachten
+from n8n_bridge import CSRF_EXEMPT_ENDPOINTS, register_n8n
 from account_security import (
     accept_totp,
     token_hash,
@@ -798,7 +799,7 @@ app.jinja_env.globals["csrf_token"] = csrf_token
 
 @app.before_request
 def check_csrf():
-    if request.method == "POST":
+    if request.method == "POST" and request.endpoint not in CSRF_EXEMPT_ENDPOINTS:
         submitted = request.form.get("csrf_token", "")
         expected = session.get("csrf_token", "")
         if not expected or not secrets.compare_digest(
@@ -3090,6 +3091,16 @@ register_workflow(
     upload_dir=UPLOAD_FOLDER,
     private_download=private_download,
     send_email=send_email,
+)
+
+# Machine-only routes use a separate bearer secret, never the administrator session.
+register_n8n(
+    app,
+    get_db=lambda: get_db(),
+    upload_dir=UPLOAD_FOLDER,
+    ai_extract=lambda text: ai_extract_opdracht(text),
+    ai_error=AIExtractError,
+    functions=FUNCTIES,
 )
 
 if __name__ == "__main__":

@@ -322,6 +322,9 @@ def register_operations(app, *, get_db, admin_required, admin_email, functions):
                     "IMAP_ALLOWED_SENDERS",
                 )
             ),
+            "n8n-koppeling": len(os.environ.get("NAAF_N8N_TOKEN", "")) >= 32
+            and bool(os.environ.get("NAAF_N8N_ALLOWED_SENDERS", "").strip()),
+            "n8n AI automatisch": os.environ.get("NAAF_N8N_AI_AUTOMATIC") == "1",
             "SMTP": all(
                 os.environ.get(k) for k in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD")
             ),
