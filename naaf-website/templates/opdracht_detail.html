@@ -21,7 +21,7 @@
     </div>
   </section>
 
-  <section id="solliciteren" style="background:var(--surface); border-top:1px solid var(--line); padding-top:64px;">
+  <section id="solliciteren" class="vacancy-apply">
     <div class="wrap" style="max-width:820px;">
       <div class="section-head">
         <h2>Solliciteer op deze opdracht</h2>
@@ -34,25 +34,25 @@
         {% endfor %}
       {% endwith %}
 
-      <form class="intake-form" method="post" enctype="multipart/form-data"
+      <form class="intake-form vacancy-apply-form" method="post" enctype="multipart/form-data"
             action="{{ url_for('opdracht_solliciteren', opdracht_id=opdracht['id']) }}#solliciteren">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <div class="form-row">
           <div class="field">
             <label for="s-naam">Naam</label>
-            <input id="s-naam" name="naam" type="text" required>
+            <input id="s-naam" name="naam" type="text" autocomplete="name" required>
           </div>
           <div class="field">
             <label for="s-email">E-mail</label>
-            <input id="s-email" name="email" type="email" required>
+            <input id="s-email" name="email" type="email" autocomplete="email" required>
           </div>
         </div>
 
         <div class="form-row">
           <div class="field">
             <label for="s-telefoon">Telefoon</label>
-            <input id="s-telefoon" name="telefoon" type="tel" required>
+            <input id="s-telefoon" name="telefoon" type="tel" autocomplete="tel" required>
           </div>
           <div class="field">
             <label for="s-beschikbaarheid">Beschikbaar vanaf <span class="optional">(optioneel)</span></label>
@@ -118,7 +118,7 @@
           {% endif %}
         </details>
 
-        <button type="submit" class="btn btn-blue">Toon interesse</button>
+        <button type="submit" class="btn btn-blue">Verstuur je sollicitatie</button>
         <p class="form-note">Verplichte velden. Liever direct mailen? Stuur je gegevens naar <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.</p>
       </form>
     </div>
