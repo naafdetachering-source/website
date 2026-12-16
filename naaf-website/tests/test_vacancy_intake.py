@@ -98,3 +98,34 @@ def test_ai_excludes_zzp_and_unknown_function(monkeypatch):
     assert fields["functiegebied"] == ""
     assert fields["contractvorm"] == "Detachering"
     assert fields["sollicitatie_deadline"] == "2026-12-18"
+
+
+def test_source_guard_preserves_level_and_explicit_contract_restriction():
+    from workflow import guard_ai_requirements
+    data = {"omschrijving": "Je hebt een MBO 4 diploma in werktuigbouwkunde of elektrotechniek.",
+            "eisen": ["Mbo 4 diploma werktuigbouwkunde", "VCA"],
+            "contractvorm": "Detachering, ZZP"}
+    source = "Mbo 4 werktuigbouwkunde of elektrotechniek. VCA. Detachering (geen zzp)."
+    result = guard_ai_requirements(data, source)
+    assert "diploma" not in result["omschrijving"]
+    assert "MBO 4-niveau" in result["omschrijving"]
+    assert "Mbo 4-niveau werktuigbouwkunde" in result["eisen"]
+    assert "Geen zzp toegestaan." in result["eisen"]
+    assert "VCA" in result["eisen"]
+    assert result["contractvorm"] == "Detachering"
+
+
+def test_source_guard_does_not_infer_contract_and_keeps_real_diploma():
+    from workflow import guard_ai_requirements
+    data = {"eisen": ["Mbo 4 diploma"], "contractvorm": "Detachering"}
+    assert guard_ai_requirements(data, "Mbo 4 diploma vereist.")["eisen"] == ["Mbo 4 diploma"]
+    assert data["contractvorm"] == ""
+    data = {"eisen": [], "contractvorm": "Detachering, ZZP"}
+    assert guard_ai_requirements(data, "Niet geschikt voor zzp’ers.")["contractvorm"] == ""
+    assert data["eisen"] == ["Geen zzp toegestaan."]
+
+
+def test_source_guard_does_not_pass_generic_unsupported_diploma():
+    from workflow import guard_ai_requirements
+    with pytest.raises(ValueError, match="diploma"):
+        guard_ai_requirements({"eisen": ["Diploma verplicht"]}, "Ervaring met onderhoudsplanning.")
