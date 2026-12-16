@@ -21,6 +21,10 @@ from workflow import (
 from security import safe_original
 
 
+def is_test_subject(subject):
+    return str(subject or "").strip().upper().startswith("[NAAF TEST")
+
+
 def generate_draft(db, draft_id, ai_extract, ai_error, automatic=False):
     """Update an unapproved draft. AI receives only the filtered vacancy source."""
     draft = db.execute(
@@ -49,6 +53,10 @@ def generate_draft(db, draft_id, ai_extract, ai_error, automatic=False):
         # Commercial fields always require explicit admin entry.
         extracted.update(tarief_indicatie="", tarief_uur=None, salaris_max=None)
         warnings = list(draft["validation_warnings"])
+        if not extracted.get("functiegebied"):
+            warnings.append("Geen passend functiegebied gevonden. Controleer of deze opdracht binnen de NAAF-specialisaties valt; kies geen willekeurige categorie.")
+        if re.search(r"deadline\s+(?:voor\s+)?aanbieden|uiterste\s+aanbieddatum", private.get("ai_source", ""), re.I):
+            warnings.append("De bron noemt een aanbieddeadline. Controleer of je een eerdere kandidaatdeadline nodig hebt.")
         if not extracted.get("titel") or not extracted.get("eisen"):
             warnings.append("Onvolledige extractie; vul ontbrekende velden zelf in.")
         db.execute(
@@ -243,6 +251,9 @@ def register_workflow(
                 return redirect(url_for("workflow.draft", draft_id=draft_id))
             if action != "publish":
                 abort(400)
+            if is_test_subject(d["subject"]):
+                flash("Testvacatures mogen niet worden gepubliceerd.", "admin-error")
+                return redirect(url_for("workflow.draft", draft_id=draft_id))
             if request.form.get("confirm_review") != "yes":
                 flash(
                     "Bevestig dat je bron, vertrouwelijke informatie en vacature hebt gecontroleerd.",
@@ -354,6 +365,9 @@ def register_workflow(
     def reply(draft_id):
         db = get_db()
         d = get_draft(draft_id, True)
+        if is_test_subject(d["subject"]):
+            flash("Voor testvacatures wordt geen antwoord verstuurd.", "admin-error")
+            return redirect(url_for("workflow.draft", draft_id=draft_id))
         private = dict(d["private_fields"])
         recipient = request.form.get("recipient", "").strip()
         subject = request.form.get("reply_subject", "").strip()[:200]
