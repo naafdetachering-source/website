@@ -164,6 +164,61 @@ SIGNATURE_START = re.compile(r"^\s*(?:met\s+vriendelijke\s+groet(?:en)?|vriendel
 NO_ZZP = re.compile(r"\b(?:niet geschikt voor zzp(?:['’]ers)?|geen zzp(?:['’]ers)?|zzp(?:['’]ers)?\s+(?:is|zijn)\s+niet toegestaan)\b", re.I)
 
 
+# Contract labels are only accepted when the source provides supporting wording.
+CONTRACT_EVIDENCE = {
+    "ZZP": re.compile(r"\b(?:zzp(?:['’]ers)?|freelanc\w*|zelfstandige(?:n)?(?: zonder personeel)?)\b", re.I),
+    "Detachering": re.compile(r"\b(?:detacher\w*|gedetacheerd\w*|loondienst (?:via|bij|van) (?:een (?:ander|aanbiedend) )?(?:detacheerder|bureau|bedrijf|leverancier)|medewerkers (?:die )?in loondienst zijn van een bedrijf)\b", re.I),
+    "Vaste aanstelling": re.compile(r"\b(?:vaste aanstelling|vast dienstverband|vast contract|onbepaalde tijd|rechtstreeks in dienst)\b", re.I),
+}
+NO_OTHER_CONTRACT = {
+    "Detachering": re.compile(r"\b(?:geen detachering|detachering (?:is )?niet toegestaan)\b", re.I),
+    "Vaste aanstelling": re.compile(r"\b(?:geen vaste aanstelling|geen vast dienstverband|geen vast contract)\b", re.I),
+}
+
+# An educational level is not evidence that a diploma or completed course is mandatory.
+DIPLOMA_WORD = re.compile(r"\b(?:diploma\w*|gediplomeerd\w*|afgestudeerd\w*|afgerond(?:e)?\s+(?:(?:mbo|hbo|wo)(?:[ -]?[1-4])?[- ]+)?opleiding)\b", re.I)
+LEVEL_DIPLOMA = re.compile(r"\b(mbo(?:[ -]?[1-4])?|hbo|wo)[ -]+diploma\b", re.I)
+LEVEL_COMPLETED = re.compile(r"\bafgeronde?\s+(mbo(?:[ -]?[1-4])?|hbo|wo)[ -]+opleiding\b", re.I)
+
+
+def guard_ai_requirements(data, source):
+    """Preserve explicit contract exclusions and avoid inventing educational credentials."""
+    if not DIPLOMA_WORD.search(source):
+        def without_unsupported_diploma(value):
+            if not isinstance(value, str):
+                return value
+            value = LEVEL_DIPLOMA.sub(lambda m: m.group(1) + "-niveau", value)
+            value = LEVEL_COMPLETED.sub(lambda m: m.group(1) + "-niveau", value)
+            if DIPLOMA_WORD.search(value):
+                raise ValueError("AI noemt een diploma of afgeronde opleiding die niet in de bron staat.")
+            return value
+        for key in ("omschrijving", "samenvatting", "titel"):
+            data[key] = without_unsupported_diploma(data.get(key))
+        for key in PUBLIC_LISTS:
+            if isinstance(data.get(key), list):
+                data[key] = [without_unsupported_diploma(item) for item in data[key]]
+
+    allowed = []
+    proposed = str(data.get("contractvorm") or "").lower()
+    for contract, evidence in CONTRACT_EVIDENCE.items():
+        if contract.lower() not in proposed or not evidence.search(source):
+            continue
+        if contract == "ZZP" and NO_ZZP.search(source):
+            continue
+        if contract in NO_OTHER_CONTRACT and NO_OTHER_CONTRACT[contract].search(source):
+            continue
+        allowed.append(contract)
+    data["contractvorm"] = ", ".join(allowed)
+    if NO_ZZP.search(source):
+        requirements = data.get("eisen")
+        if not isinstance(requirements, list):
+            requirements = []
+        if not any(NO_ZZP.search(str(requirement)) for requirement in requirements):
+            requirements.append("Geen zzp toegestaan.")
+        data["eisen"] = requirements
+    return data
+
+
 def clean_intake_source(text):
     """Filter platform paperwork and signatures while preserving vacancy conditions."""
     public, private, signature = [], [], False
