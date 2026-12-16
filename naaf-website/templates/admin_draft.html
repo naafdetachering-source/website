@@ -22,6 +22,8 @@
 </div>
 <div class="workflow-panel"><h3>Kandidaatgerichte vacature</h3>
 {% set editable = draft.status in ('concept','review') %}
+{% set test_draft = ((draft.subject or "")|trim|upper).startswith("[NAAF TEST") %}
+{% if test_draft %}<div class="workflow-warning">Fictieve testvacature: alleen controleren, niet publiceren of versturen.</div>{% endif %}
 <form method="post" class="intake-form">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <fieldset {% if not editable %}disabled{% endif %} class="workflow-fieldset">
@@ -36,13 +38,13 @@
 
 {% if editable %}<div class="workflow-actions"><button class="btn btn-outline" name="action" value="save">Concept bewaren</button><button class="btn btn-outline" name="action" value="generate" onclick="return confirm('AI vervangt de huidige conceptvelden. Doorgaan?')">AI opnieuw</button></div>
 <label><input type="checkbox" name="confirm_review" value="yes"> Ik heb de bron, harde eisen en vertrouwelijke informatie gecontroleerd en mag de vacature publiceren.</label>
-<div class="workflow-actions"><button class="btn btn-blue" name="action" value="publish">Goedkeuren en publiceren</button><button class="btn btn-outline" name="action" value="reject" onclick="return confirm('Concept afwijzen?')">Afwijzen</button></div>{% endif %}
+<div class="workflow-actions">{% if not test_draft %}<button class="btn btn-blue" name="action" value="publish">Goedkeuren en publiceren</button>{% endif %}<button class="btn btn-outline" name="action" value="reject" onclick="return confirm('Concept afwijzen?')">Afwijzen</button></div>{% endif %}
 </fieldset></form>
 </div></div>
 {% if draft.status in ('concept','review') %}<div class="workflow-panel" style="margin-top:24px"><h3>Voorgestelde hotlist-matches</h3><p class="form-note">Op basis van het opgeslagen concept, vóór publicatie. Dit is een matchscore, geen kanspercentage. Reisafstand en bewijs van eisen moeten nog worden gecontroleerd.</p>
 {% for m in preview_matches %}<details><summary>#{{ loop.index }} {{ m.person.naam }} — {{ m.score }}/100</summary><p>Beoordeelbare criteria: {{ m.coverage }}/100</p><ul>{% for r in m.reasons %}<li>{{ r }}</li>{% endfor %}</ul><a href="{{ url_for('admin_professional_detail',professional_id=m.person.id) }}">Profiel bekijken</a></details>{% else %}<p>Geen kandidaten die nu aan de hotlistvoorwaarden voldoen, of nog geen functiegebied ingevuld.</p>{% endfor %}</div>{% endif %}
 <div class="workflow-panel" style="margin-top:24px"><h3>Conceptantwoord per e-mail</h3><p>Controleer altijd de ontvanger (bij doorgestuurde e-mail kan dit jouw eigen adres zijn). Er wordt niets automatisch verstuurd.</p>
-{% if draft.private_fields.reply_state in ('sent','sending') %}<p><strong>Verzendstatus:</strong> {{ draft.private_fields.reply_state }} · {{ draft.private_fields.reply_recipient }}</p>{% else %}
+{% if test_draft %}<p>Voor testconcepten is verzenden uitgeschakeld.</p>{% elif draft.private_fields.reply_state in ('sent','sending') %}<p><strong>Verzendstatus:</strong> {{ draft.private_fields.reply_state }} · {{ draft.private_fields.reply_recipient }}</p>{% else %}
 <form method="post" action="{{ url_for('workflow.reply',draft_id=draft.id) }}" class="intake-form">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="field"><label>Ontvanger</label><input type="email" name="recipient" value="{{ suggested_recipient }}" required></div><div class="field"><label>Onderwerp</label><input name="reply_subject" value="Re: {{ draft.subject or fields.titel }}" required></div><div class="field"><label>Antwoord</label><textarea name="reply_body" rows="7" required>{{ reply }}</textarea></div><label><input type="checkbox" name="confirm_send" value="yes" required> Ontvanger en tekst gecontroleerd, ik wil dit antwoord versturen.</label><button class="btn btn-blue">Verstuur antwoord</button>
 </form>{% endif %}</div>
