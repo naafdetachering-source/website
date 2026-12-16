@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Kandidaten vergelijken | NAAF{% endblock %}
+{% block content %}
+<section class="workflow-section"><div class="wrap">
+{% include '_admin_nav.html' %}
+<div class="section-head"><h2>Kandidaten vergelijken</h2>
+<p>Controleer het cv, de beschikbaarheid en de antwoorden zelf. Een ingevuld antwoord zegt nog niet dat iemand aan de eis voldoet.</p></div>
+{% if job %}
+<form method="get" class="workflow-panel"><label for="job">Actieve opdracht</label>
+<select id="job" name="job" style="max-width:100%">
+{% for j in jobs %}<option value="{{ j.id }}" {% if j.id == job.id %}selected{% endif %}>{{ j.titel }} · {{ j.locatie }} (#{{ j.id }})</option>{% endfor %}
+</select> <button class="btn btn-outline">Vergelijken</button></form>
+{% for title, items, direct in groups %}
+<div class="workflow-panel"><h3>{{ title }} ({{ items|length }})</h3>
+{% for row, note in items %}
+<div class="workflow-item"><div><strong>{{ row.naam }}</strong><p>{{ note }}</p></div>
+{% if direct %}<a href="{{ url_for('admin_sollicitaties', opdracht_id=job.id) }}">Antwoorden bekijken</a>
+{% else %}<a href="{{ url_for('admin_professional_detail', professional_id=row.id) }}">Profiel bekijken</a>{% endif %}</div>
+{% else %}<p>Geen gegevens beschikbaar.</p>{% endfor %}</div>
+{% endfor %}
+{% else %}<p>Er zijn geen actieve opdrachten.</p>{% endif %}
+</div></section>
+{% endblock %}

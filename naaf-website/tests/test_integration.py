@@ -650,3 +650,18 @@ def test_private_storage_transaction(demo, monkeypatch):
         demo.delete_after_commit(name)
         demo.commit_db(db)
         assert private_files.read(db, name) is None
+
+
+def test_compare_profiles_admin_only(demo):
+    client = demo.app.test_client()
+    assert client.get("/admin/vergelijk").status_code != 200
+    with client.session_transaction() as state:
+        state["is_admin"] = True
+        state["csrf_token"] = "testing"
+    assert client.get("/admin/vergelijk").status_code == 200
+    from profile_review import compare
+
+    job = dict(functiegebied="Monteur", eisen_json='["VCA"]')
+    row = dict(functies_json='["Monteur"]', eis_antwoorden_json='[{"vraag":"VCA","antwoord":"Nee"}]')
+    assert "1 van 1 eisen beantwoord" in compare(job, row, True)
+    assert "Functie komt" in compare(job, row, True)
