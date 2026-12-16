@@ -19,6 +19,7 @@ from werkzeug.utils import secure_filename
 MAX_MESSAGE = 20 * 1024 * 1024
 MAX_PDF = 8 * 1024 * 1024
 MAX_TEXT = 120000
+AI_SOURCE_LIMIT = 24000
 PRIVATE_LINE = re.compile(
     r"\b(?:maximum\s*tarief|maximaal\s*tarief|tariefplafond|marge|brokerfee|platformfee|fee|inhuurvergoeding|contactpersoon|contactgegevens|contactadres|telefoon(?:nummer)?|mobiel(?:nummer)?|e-mailadres|e-mail|naam opdrachtgever|inkoopprijs|inschrijfinstructie|portal\s*link|aanbiedingsinstructie|interne\s*notitie)\b|[\w.+-]+@[\w.-]+\.[a-z]{2,}|https?://|(?:\+31[\s.-]?|0)[1-9](?:[\s.-]?\d){8}\b",
     re.I,
@@ -59,6 +60,8 @@ class TextHTML(HTMLParser):
             self.hidden = max(0, self.hidden - 1)
         if tag in {"p", "div", "li", "tr"}:
             self.parts.append("\n")
+        elif tag in {"td", "th"}:
+            self.parts.append(" ")
 
     def handle_data(self, data):
         if not self.hidden:
@@ -83,7 +86,18 @@ def parse_eml(raw: bytes) -> dict:
         if body.get_content_type() == "text/html":
             text = html_text(text)
     attachments, warnings = [], []
-    for part in msg.iter_attachments():
+    # Walk nested multipart/related and multipart/mixed structures as well.
+    # Do not descend into attached emails or treat their contents as vacancy PDFs.
+    def attachment_parts(message):
+        for part in message.iter_parts():
+            if part.get_content_maintype() == 'multipart':
+                yield from attachment_parts(part)
+            elif (part.get_content_disposition() == 'attachment' or part.get_filename()
+                  or part.get_content_type() == 'application/pdf'):
+                yield part
+
+    parts = attachment_parts(msg) if msg.is_multipart() else ([msg] if msg.get_content_type() == 'application/pdf' else [])
+    for part in parts:
         name = secure_filename(part.get_filename() or "bijlage")
         data = part.get_payload(decode=True) or b""
         if part.get_content_type() == "application/pdf" or name.lower().endswith(
@@ -99,6 +113,10 @@ def parse_eml(raw: bytes) -> dict:
             warnings.append(
                 f"Bijlage {name} niet automatisch verwerkt; controleer de originele mail."
             )
+    if len(attachments) > 12:
+        warnings.append("Meer dan 12 PDF-bijlagen; controleer de overige bijlagen in Gmail.")
+    if len(text) > MAX_TEXT:
+        warnings.append("E-mailtekst ingekort; controleer de volledige bron in Gmail.")
     return {
         "subject": str(msg.get("Subject", ""))[:500],
         "sender": str(msg.get("From", ""))[:500],
@@ -109,16 +127,23 @@ def parse_eml(raw: bytes) -> dict:
     }
 
 
-def pdf_text(data: bytes) -> str:
+def pdf_text(data: bytes, *, warnings=None) -> str:
     """Lees doorzoekbare PDF-tekst; scans gaan naar handmatige controle."""
     from pypdf import PdfReader
 
     reader = PdfReader(io.BytesIO(data))
     if len(reader.pages) > 80:
         raise ValueError("PDF bevat meer dan 80 pagina's.")
-    result = "\n\n".join((p.extract_text() or "") for p in reader.pages)
+    pages = [(p.extract_text() or "") for p in reader.pages]
+    result = "\n\n".join(pages)
     if not result.strip():
         raise ValueError("Geen doorzoekbare tekst; OCR of handmatige controle nodig.")
+    if warnings is not None:
+        missing = [str(i + 1) for i, page in enumerate(pages) if not page.strip()]
+        if missing:
+            warnings.append("Geen tekst op PDF-pagina(s) " + ", ".join(missing) + "; mogelijk scan, controleer handmatig.")
+        if len(result) > MAX_TEXT:
+            warnings.append("PDF-tekst ingekort; controleer de volledige bijlage.")
     return result[:MAX_TEXT]
 
 
@@ -127,6 +152,28 @@ def clean_source(text):
     public, private = [], []
     for line in text.splitlines():
         (private if PRIVATE_LINE.search(line) else public).append(line)
+    return "\n".join(public), "\n".join(private)
+
+
+# Source-only filtering: do not confuse platform submission requirements with job requirements.
+INTAKE_PRIVATE = re.compile(
+    r"\b(?:all[ -]?in\s+uurtarief|uurtarief\s*\(incl|excl\.?\s*btw|geboortedatum|voorletters|cv\s*\(max|cv\s+in\s+word|geplande\s+vakanties|persoonlijke\s+motivatie\s+gericht)\b",
+    re.I,
+)
+SIGNATURE_START = re.compile(r"^\s*(?:met\s+vriendelijke\s+groet(?:en)?|vriendelijke\s+groet(?:en)?|m\.v\.g\.)[\s,!]*$", re.I)
+NO_ZZP = re.compile(r"\b(?:niet geschikt voor zzp(?:['’]ers)?|geen zzp(?:['’]ers)?|zzp(?:['’]ers)?\s+(?:is|zijn)\s+niet toegestaan)\b", re.I)
+
+
+def clean_intake_source(text):
+    """Filter platform paperwork and signatures while preserving vacancy conditions."""
+    public, private, signature = [], [], False
+    for line in text.splitlines():
+        if SIGNATURE_START.match(line):
+            signature = True
+        if signature or PRIVATE_LINE.search(line) or INTAKE_PRIVATE.search(line):
+            private.append(line)
+        else:
+            public.append(line)
     return "\n".join(public), "\n".join(private)
 
 
@@ -215,8 +262,10 @@ def import_message(db, parsed, upload_dir, source_name="Vacature-inbox"):
                 created.append(path)
             attachment_id = uuid.uuid4()
             try:
-                extracted = pdf_text(payload)
-                status = "extracted"
+                pdf_warnings = []
+                extracted = pdf_text(payload, warnings=pdf_warnings)
+                warnings.extend(f"PDF {name}: {warning}" for warning in pdf_warnings)
+                status = "review" if pdf_warnings else "extracted"
                 combined.append(extracted)
             except Exception:
                 extracted, status = "", "review"
@@ -236,7 +285,13 @@ def import_message(db, parsed, upload_dir, source_name="Vacature-inbox"):
                     status,
                 ),
             )
-        clean, private = clean_source("\n\n".join(combined)[:MAX_TEXT])
+        # Filter each document separately: an email signature must not swallow a PDF.
+        filtered = [clean_intake_source(part) for part in combined]
+        clean = "\n\n".join(part[0] for part in filtered)
+        private = "\n\n".join(part[1] for part in filtered if part[1])
+        if len(clean) > AI_SOURCE_LIMIT:
+            warnings.append("De bron is langer dan de AI-invoerlimiet; controleer het concept tegen alle oorspronkelijke bronstukken.")
+        clean, private = clean[:MAX_TEXT], private[:MAX_TEXT]
         if private:
             warnings.append(
                 "Mogelijk vertrouwelijke bronregels zijn apart gehouden. Controleer ook het concept zelf."
