@@ -665,3 +665,28 @@ def test_compare_profiles_admin_only(demo):
     row = dict(functies_json='["Monteur"]', eis_antwoorden_json='[{"vraag":"VCA","antwoord":"Nee"}]')
     assert "1 van 1 eisen beantwoord" in compare(job, row, True)
     assert "Functie komt" in compare(job, row, True)
+
+
+def test_fictional_test_draft_cannot_publish_or_send(demo):
+    client = demo.app.test_client()
+    with client.session_transaction() as s:
+        s["is_admin"] = True
+        s["csrf_token"] = "test-draft"
+    subject = "[NAAF TEST] " + uuid.uuid4().hex
+    route = client.post("/admin/inbox/import", data={
+        "csrf_token": "test-draft", "subject": subject,
+        "sender": "test@example.com", "body": "Fictieve testvacature.",
+    }).location
+    page = client.get(route)
+    assert page.status_code == 200 and b"Fictieve testvacature: alleen controleren" in page.data
+    fields = dict(csrf_token="test-draft", action="publish", confirm_review="yes",
+                  titel=subject, functiegebied="Werkvoorbereider",
+                  samenvatting="Fictieve opdracht", omschrijving="Plan het werk.", eisen="VCA")
+    assert client.post(route, data=fields).status_code == 302
+    assert client.post(route + "/reply", data=dict(csrf_token="test-draft", confirm_send="yes",
+                       recipient="test@example.com", reply_subject="Test", reply_body="Test")).status_code == 302
+    with demo.app.app_context():
+        db = demo.get_db()
+        assert db.execute("SELECT COUNT(*) AS n FROM opdrachten WHERE titel=%s", (subject,)).fetchone()["n"] == 0
+        row = db.execute("SELECT d.status,d.private_fields FROM naaf_job_drafts d JOIN naaf_incoming_messages m ON d.message_id=m.id WHERE m.subject=%s", (subject,)).fetchone()
+        assert row["status"] == "concept" and not row["private_fields"].get("reply_state")
