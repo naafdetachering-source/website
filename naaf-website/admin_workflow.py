@@ -53,6 +53,11 @@ def generate_draft(db, draft_id, ai_extract, ai_error, automatic=False):
         # Commercial fields always require explicit admin entry.
         extracted.update(tarief_indicatie="", tarief_uur=None, salaris_max=None)
         warnings = list(draft["validation_warnings"])
+        # Re-evaluating a draft must not accumulate stale contract warnings.
+        contract_warning = "Contractvorm onbekend of niet vermeld: controleer bij de opdrachtgever of zzp en/of detachering is toegestaan."
+        warnings = [warning for warning in warnings if warning != contract_warning]
+        if not extracted.get("contractvorm"):
+            warnings.append(contract_warning)
         if not extracted.get("functiegebied"):
             warnings.append("Geen passend functiegebied gevonden. Controleer of deze opdracht binnen de NAAF-specialisaties valt; kies geen willekeurige categorie.")
         if re.search(r"deadline\s+(?:voor\s+)?aanbieden|uiterste\s+aanbieddatum", private.get("ai_source", ""), re.I):
