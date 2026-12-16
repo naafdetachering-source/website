@@ -12,6 +12,8 @@ Verantwoordelijk voor:
 
 import json
 import hashlib
+from io import BytesIO
+import private_files
 from pathlib import Path
 from urllib.parse import urlsplit
 import mimetypes
@@ -52,6 +54,7 @@ from security import (
     extension,
     private_path,
     store_upload,
+    safe_original,
 )
 from vacature_filters import EXTRA_FILTERS, lees_filters, filter_opdrachten
 from n8n_bridge import CSRF_EXEMPT_ENDPOINTS, register_n8n
@@ -259,6 +262,10 @@ def connect_db(**kwargs):
 
 
 def save_private(file):
+    if private_files.enabled():
+        name = uuid.uuid4().hex + "." + extension(file.filename)
+        private_files.put(get_db(), name, file.read())
+        return name, safe_original(file.filename)
     name, original = store_upload(file, UPLOAD_FOLDER)
     g.setdefault("new_uploads", []).append(name)
     return name, original
@@ -273,6 +280,8 @@ def remove_private(name):
 
 
 def delete_after_commit(name):
+    if name and private_files.enabled():
+        private_files.delete(get_db(), name)
     if name:
         g.setdefault("pending_deletes", []).append(name)
 
@@ -301,6 +310,19 @@ def private_download(name, original=None, inline=False):
         private_path(UPLOAD_FOLDER, name)
     except ValueError:
         abort(404)
+    if private_files.enabled():
+        payload = private_files.read(get_db(), name)
+        if payload is not None:
+            response = send_file(
+                BytesIO(payload),
+                as_attachment=not (
+                    inline and extension(name) in {"pdf", "jpg", "jpeg", "png", "webp"}
+                ),
+                download_name=original or name,
+                mimetype=mimetypes.guess_type(name)[0] or "application/octet-stream",
+            )
+            response.headers["Cache-Control"] = "private, no-store"
+            return response
     return send_from_directory(
         UPLOAD_FOLDER,
         name,
@@ -524,6 +546,8 @@ def init_db():
             db.execute(
                 "INSERT INTO naaf_schema_migrations(version) VALUES (%s)", ("005",)
             )
+        if private_files.enabled():
+            private_files.initialize(db)
         commit_db(db)
 
 

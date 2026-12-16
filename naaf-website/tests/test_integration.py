@@ -624,3 +624,29 @@ def test_n8n_ingest_deduplicates_and_never_publishes(demo, monkeypatch):
         queue = db.execute("SELECT status FROM naaf_ai_jobs WHERE draft_id=%s", (identifier,)).fetchone()
         assert queue["status"] == "queued"
         assert db.execute("SELECT count(*) AS n FROM opdrachten").fetchone()["n"] == before
+
+
+def test_private_storage_transaction(demo, monkeypatch):
+    from io import BytesIO
+    from werkzeug.datastructures import FileStorage
+    import private_files
+
+    monkeypatch.setenv("NAAF_DB_FILES", "1")
+    demo.init_db()
+    with demo.app.test_request_context("/"):
+        db = demo.get_db()
+        f = FileStorage(stream=BytesIO(b"%PDF-1.4 test"), filename="test.pdf")
+        name, original = demo.save_private(f)
+        db.rollback()
+        assert private_files.read(db, name) is None
+        f.stream.seek(0)
+        name, original = demo.save_private(f)
+        demo.commit_db(db)
+    with demo.app.test_request_context("/"):
+        db = demo.get_db()
+        response = demo.private_download(name, original)
+        assert b"".join(response.response) == b"%PDF-1.4 test"
+        assert response.cache_control.no_store
+        demo.delete_after_commit(name)
+        demo.commit_db(db)
+        assert private_files.read(db, name) is None
