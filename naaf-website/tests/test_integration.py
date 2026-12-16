@@ -589,3 +589,79 @@ def test_vacature_alert_double_optin(demo, monkeypatch):
             "Test",
         )
         assert len(messages) == before + 1 and messages[-1][2] == email
+
+
+def test_n8n_ingest_deduplicates_and_never_publishes(demo, monkeypatch):
+    import base64
+    from email.message import EmailMessage
+
+    token = "test-only-" + "a" * 40
+    tag = "test-n8n-" + uuid.uuid4().hex
+    monkeypatch.setenv("NAAF_N8N_TOKEN", token)
+    monkeypatch.setenv("NAAF_N8N_ALLOWED_SENDERS", "vacatures@example.com")
+    monkeypatch.setenv("NAAF_N8N_AI_AUTOMATIC", "1")
+    mail = EmailMessage()
+    mail["Subject"] = tag
+    mail["From"] = "vacatures@example.com"
+    mail["To"] = "inbox@example.com"
+    mail["Message-ID"] = f"<{tag}@example.com>"
+    mail.set_content("Elektromonteur, 40 uur, VCA vereist.")
+    body = {"gmail_id": tag, "raw": base64.urlsafe_b64encode(mail.as_bytes()).decode()}
+    headers = {"Authorization": "Bearer " + token}
+    client = demo.app.test_client()
+    with demo.app.app_context():
+        before = demo.get_db().execute("SELECT count(*) AS n FROM opdrachten").fetchone()["n"]
+    first = client.post("/api/n8n/vacaturemail", headers=headers, json=body)
+    assert first.status_code == 201
+    second = client.post("/api/n8n/vacaturemail", headers=headers, json=body)
+    assert second.status_code == 200 and not second.json["created"]
+    assert second.json["draft_id"] == first.json["draft_id"]
+    identifier = uuid.UUID(first.json["draft_id"])
+    with demo.app.app_context():
+        db = demo.get_db()
+        draft = db.execute("SELECT status, published_opdracht_id FROM naaf_job_drafts WHERE id=%s", (identifier,)).fetchone()
+        assert draft["status"] == "concept" and draft["published_opdracht_id"] is None
+        queue = db.execute("SELECT status FROM naaf_ai_jobs WHERE draft_id=%s", (identifier,)).fetchone()
+        assert queue["status"] == "queued"
+        assert db.execute("SELECT count(*) AS n FROM opdrachten").fetchone()["n"] == before
+
+
+def test_private_storage_transaction(demo, monkeypatch):
+    from io import BytesIO
+    from werkzeug.datastructures import FileStorage
+    import private_files
+
+    monkeypatch.setenv("NAAF_DB_FILES", "1")
+    demo.init_db()
+    with demo.app.test_request_context("/"):
+        db = demo.get_db()
+        f = FileStorage(stream=BytesIO(b"%PDF-1.4 test"), filename="test.pdf")
+        name, original = demo.save_private(f)
+        db.rollback()
+        assert private_files.read(db, name) is None
+        f.stream.seek(0)
+        name, original = demo.save_private(f)
+        demo.commit_db(db)
+    with demo.app.test_request_context("/"):
+        db = demo.get_db()
+        response = demo.private_download(name, original)
+        assert b"".join(response.response) == b"%PDF-1.4 test"
+        assert response.cache_control.no_store
+        demo.delete_after_commit(name)
+        demo.commit_db(db)
+        assert private_files.read(db, name) is None
+
+
+def test_compare_profiles_admin_only(demo):
+    client = demo.app.test_client()
+    assert client.get("/admin/vergelijk").status_code != 200
+    with client.session_transaction() as state:
+        state["is_admin"] = True
+        state["csrf_token"] = "testing"
+    assert client.get("/admin/vergelijk").status_code == 200
+    from profile_review import compare
+
+    job = dict(functiegebied="Monteur", eisen_json='["VCA"]')
+    row = dict(functies_json='["Monteur"]', eis_antwoorden_json='[{"vraag":"VCA","antwoord":"Nee"}]')
+    assert "1 van 1 eisen beantwoord" in compare(job, row, True)
+    assert "Functie komt" in compare(job, row, True)

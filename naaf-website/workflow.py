@@ -2,6 +2,7 @@
 
 import email
 import hashlib
+import private_files
 import html
 import io
 import json
@@ -204,11 +205,14 @@ def import_message(db, parsed, upload_dir, source_name="Vacature-inbox"):
     try:
         for name, payload in attachments[:12]:
             filename = uuid.uuid4().hex + ".pdf"
-            path = Path(upload_dir) / filename
-            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-            with os.fdopen(fd, "wb") as stream:
-                stream.write(payload)
-            created.append(path)
+            if private_files.enabled():
+                private_files.put(db, filename, payload)
+            else:
+                path = Path(upload_dir) / filename
+                fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+                with os.fdopen(fd, "wb") as stream:
+                    stream.write(payload)
+                created.append(path)
             attachment_id = uuid.uuid4()
             try:
                 extracted = pdf_text(payload)

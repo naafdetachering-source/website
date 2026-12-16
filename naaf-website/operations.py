@@ -277,6 +277,36 @@ def register_operations(app, *, get_db, admin_required, admin_email, functions):
             channels=CHANNELS,
         )
 
+    @bp.get("/vergelijk")
+    @admin_required
+    def compare_profiles():
+        from profile_review import compare
+
+        db = get_db()
+        jobs = db.execute(
+            """SELECT id,titel,locatie,functiegebied,sector,contractvorm,uren_min,eisen_json
+               FROM opdrachten WHERE actief ORDER BY id DESC"""
+        ).fetchall()
+        key = request.args.get("job", type=int)
+        job = next((j for j in jobs if j["id"] == key), None) if key is not None else (jobs[0] if jobs else None)
+        if key is not None and not job:
+            abort(404)
+        groups = []
+        if job:
+            applications = db.execute(
+                """SELECT id,naam,functies_json,eis_antwoorden_json FROM sollicitaties
+                   WHERE opdracht_id=%s ORDER BY id DESC""", (job["id"],)
+            ).fetchall()
+            profiles = db.execute(
+                """SELECT p.id,p.naam,p.vakgebied,p.tags_json,p.voorkeur,c.desired_functions,c.hours_max
+                   FROM professional_aanmeldingen p LEFT JOIN naaf_candidate_preferences c
+                   ON c.professional_id=p.id ORDER BY p.id DESC"""
+            ).fetchall()
+            for title, rows, direct in (("Sollicitaties op deze opdracht", applications, True),
+                                        ("Alle inschrijvingen", profiles, False)):
+                groups.append((title, [(r, compare(job, r, direct)) for r in rows], direct))
+        return render_template("admin_compare_profiles.html", jobs=jobs, job=job, groups=groups)
+
     @bp.route("/meldingen", methods=["GET", "POST"])
     @admin_required
     def notifications():
@@ -322,6 +352,9 @@ def register_operations(app, *, get_db, admin_required, admin_email, functions):
                     "IMAP_ALLOWED_SENDERS",
                 )
             ),
+            "n8n-koppeling": len(os.environ.get("NAAF_N8N_TOKEN", "")) >= 32
+            and bool(os.environ.get("NAAF_N8N_ALLOWED_SENDERS", "").strip()),
+            "n8n AI automatisch": os.environ.get("NAAF_N8N_AI_AUTOMATIC") == "1",
             "SMTP": all(
                 os.environ.get(k) for k in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD")
             ),
