@@ -1127,7 +1127,7 @@ def ai_extract_opdracht(vacaturetekst: str) -> dict:
             "De groq-bibliotheek ontbreekt. Installeer 'm met: pip install -r requirements.txt"
         ) from exc
 
-    from workflow import clean_source
+    from workflow import clean_source, NO_ZZP, AI_SOURCE_LIMIT
 
     vacaturetekst = clean_source(vacaturetekst)[0]
     if not vacaturetekst.strip():
@@ -1141,7 +1141,7 @@ precies met deze sleutels:
 
 {{
   "titel": "korte functietitel, bijv. Werkvoorbereider Elektrotechniek",
-  "functiegebied": "kies het EEN BESTE passende item, EXACT overgenomen, uit deze lijst: {functielijst}",
+  "functiegebied": "kies alleen een daadwerkelijk passend item, EXACT uit deze lijst. Als geen functie past, geef een lege string, NOOIT een ongerelateerde functie: {functielijst}",
   "locatie": "regio/plaats, alleen zoals vermeld",
   "uren": "bijv. '36 uur per week'",
   "contractvorm": "lijst, gescheiden door komma's, alleen uit: ZZP, Detachering, Vaste aanstelling. Leeg als niet vermeld",
@@ -1150,9 +1150,9 @@ precies met deze sleutels:
   "ploegendienst": "'ja' of 'nee'. Leeg als niet vermeld",
   "werktijden": "bijv. 'Dagdienst' of 'Vijfploegendienst'. Leeg als niet vermeld",
   "werkzaamheden": ["array van strings met de belangrijkste werkzaamheden"],
-  "certificaten": ["array van strings met gevraagde certificaten, zoals VCA, NEN 3140 of BEI. Leeg als niet vermeld"],
+  "certificaten": ["uitsluitend verplichte certificaten; certificaten die een pre zijn horen bij wensen. Leeg indien geen verplichte certificaten"],
   "startdatum": "bijv. '1 oktober 2026', of 'Zo snel mogelijk' uitsluitend als dat expliciet vermeld staat",
-  "duur": "bijv. '3 maanden, geen verlenging' — leid dit af uit start- en einddatum indien nodig",
+  "duur": "neem expliciete einddatum en optie op verlenging over (bijv. 'Tot 1 december 2027, optie op verlenging'); bereken niet onnodig",
   "sollicitatie_deadline": "YYYY-MM-DD, alleen als expliciet vermeld; anders leeg",
   "uren_min": "minimum uren per week als geheel getal, alleen als expliciet vermeld; anders null",
   "reply_draft": "kort professioneel Nederlands ontvangst- en opvolgantwoord, zonder toezeggingen over kandidaten of tarieven",
@@ -1168,13 +1168,14 @@ Regels:
 - Neem geen persoonsgegevens, contactgegevens of interne commerciële voorwaarden over; maak geen toezeggingen.
 - Schrijf voor de kandidaat in de je-vorm, actief en in eenvoudig professioneel Nederlands. Open met wat je gaat doen en waar, als dat bekend is. Beschrijf het resultaat alleen als de bron het noemt. Gebruik korte zinnen en een lege regel tussen alinea's. Eén alinea is genoeg bij een korte bron. Vermijd standaardfrasen zoals 'ben je verantwoordelijk voor', 'essentieel om te waarborgen', 'proactief knelpunten signaleren' en woorden zoals 'resources'. Herhaal de titel of de opsommingen niet onnodig.
 - Gebruik alleen feiten uit de bron. Verzin geen collega's, voordelen, werkgever, verantwoordelijkheden of extra eisen. Houd het kort als de bron weinig informatie geeft.
+- Bewaar exact de harde eisen, werkvorm inclusief verplichte kantoordagen, eventuele uitsluiting van zzp of eis van loondienst. Noem ZZP nooit als contractvorm wanneer dit is uitgesloten. Scheid harde eisen van pre's, wensen en competenties. Interne aanleverinstructies (CV-formaat, geboortedatum, vakantieopgave, tarieven, ontvanger) zijn geen functie-eisen. Een deadline voor aanbieden is de uiterste brondeadline; zet die als datum in sollicitatie_deadline. Noem geen opdrachtgevernaam als bekendmaking niet uitdrukkelijk is toegestaan.
 - Gebruik geen kopjes of opsommingen in de omschrijving. Zet harde eisen en wensen uitsluitend in de aparte lijsten. Schrijf de samenvatting als één concrete zin over het werk.
 - Gebruik nergens gedachtestreepjes (— of –); gebruik gewone leestekens zoals punten, komma's of dubbele punten.
 - Als een veld niet met zekerheid uit de tekst valt af te leiden, geef dan een lege string "" (of [] voor eisen/wensen) — verzin niets.
 
 Brontekst:
 ---
-{vacaturetekst[:12000]}
+{vacaturetekst[:AI_SOURCE_LIMIT]}
 ---
 """
 
@@ -1237,7 +1238,7 @@ Brontekst:
         "sollicitatie_deadline": str(data.get("sollicitatie_deadline") or ""),
         "uren_min": data.get("uren_min"),
         "titel": str(data.get("titel", "") or ""),
-        "functiegebied": str(data.get("functiegebied", "") or ""),
+        "functiegebied": str(data.get("functiegebied", "") or "") if data.get("functiegebied") in FUNCTIES else "",
         "locatie": str(data.get("locatie", "") or ""),
         "uren": str(data.get("uren", "") or ""),
         "startdatum": str(data.get("startdatum", "") or ""),
@@ -1250,6 +1251,7 @@ Brontekst:
             c
             for c in CONTRACTVORMEN
             if c.lower() in str(data.get("contractvorm", "")).lower()
+            and not (c.lower() == "zzp" and NO_ZZP.search(vacaturetekst))
         ),
         "ervaringsniveau": (
             str(data.get("ervaringsniveau", "") or "")
