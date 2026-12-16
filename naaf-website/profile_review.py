@@ -1,5 +1,6 @@
 """Vergelijk expliciete functiegegevens zonder selectie of externe verwerking."""
 
+import json
 from workflow import as_list, words
 
 
@@ -13,8 +14,12 @@ def compare(job, row, direct):
     if target and any(target <= words(label) for label in labels):
         signals.append("Functie komt voor in de opgegeven voorkeuren of tags")
     if direct:
+        try:
+            data = json.loads(row["eis_antwoorden_json"] or "[]")
+        except (ValueError, TypeError):
+            data = []
         answers = {
-            a.get("vraag") for a in as_list(row["eis_antwoorden_json"])
+            a.get("vraag") for a in (data if isinstance(data, list) else [])
             if isinstance(a, dict) and isinstance(a.get("vraag"), str)
             and str(a.get("antwoord") or "").strip()
         }
