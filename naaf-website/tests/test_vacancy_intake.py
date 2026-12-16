@@ -129,3 +129,14 @@ def test_source_guard_does_not_pass_generic_unsupported_diploma():
     from workflow import guard_ai_requirements
     with pytest.raises(ValueError, match="diploma"):
         guard_ai_requirements({"eisen": ["Diploma verplicht"]}, "Ervaring met onderhoudsplanning.")
+
+@pytest.mark.parametrize("source,expected", [
+    ("2026-12-18", ("2026-12-18", "2026-12-17")),
+    ("2027-01-01", ("2027-01-01", "2026-12-31")),
+    ("2028-03-01", ("2028-03-01", "2028-02-29")),
+    ("", ("", "")),
+    ("onbekend", ("", "")),
+])
+def test_candidate_deadline_one_calendar_day_earlier(source, expected):
+    from admin_workflow import candidate_deadline
+    assert candidate_deadline(source) == expected
