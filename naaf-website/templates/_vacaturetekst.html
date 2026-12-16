@@ -1,0 +1,25 @@
+<article class="vacancy-copy">
+  {% if preview|default(false) %}<h2>{{ opdracht.titel }}</h2>{% else %}<h1>{{ opdracht.titel }}</h1>{% endif %}
+  <div class="vacancy-facts">
+        {% if opdracht['locatie'] %}<span>{{ opdracht['locatie'] }}{% if opdracht['werkvorm'] %} ({{ opdracht['werkvorm']|lower }}){% endif %}</span>{% endif %}
+        {% if opdracht['uren'] %}<span>{{ opdracht['uren'] }}</span>{% endif %}
+        {% if opdracht['contractvorm'] %}<span>{{ opdracht['contractvorm'] }}</span>{% endif %}
+        {% if opdracht['ervaringsniveau'] %}<span>Ervaring: {{ opdracht['ervaringsniveau']|lower }}</span>{% endif %}
+        {% if opdracht['werktijden'] %}<span>Werktijden: {{ opdracht['werktijden'] }}</span>{% endif %}
+        {% if opdracht['ploegendienst'] == 'ja' %}<span>Ploegendienst</span>{% endif %}
+        {% if opdracht['startdatum'] %}<span>Start: {{ opdracht['startdatum'] }}</span>{% endif %}
+        {% if opdracht['duur'] %}<span>{{ opdracht['duur'] }}</span>{% endif %}
+        {% if opdracht['tarief_indicatie'] %}<span>Vergoeding: {{ opdracht['tarief_indicatie']|tarief_weergave }}</span>{% endif %}
+        {% if opdracht['sollicitatie_deadline'] %}<span>Solliciteer vóór: {{ opdracht['sollicitatie_deadline'] }}</span>{% endif %}
+  </div>
+  {% set tekst = (opdracht.omschrijving or opdracht.samenvatting or '')|replace('\r\n','\n')|replace('\r','\n') %}
+  {% for alinea in tekst.split('\n\n') if alinea|trim %}
+    <p>{{ alinea|trim }}</p>
+  {% endfor %}
+  {% for kop, regels in [('Wat ga je doen?', werkzaamheden), ('Wat heb je nodig?', eisen), ('Mooi meegenomen', wensen), ('Certificaten', certificaten)] %}
+    {% if regels %}
+      <h3>{{ kop }}</h3>
+      <ul class="req-list">{% for regel in regels %}<li>{{ regel }}</li>{% endfor %}</ul>
+    {% endif %}
+  {% endfor %}
+</article>

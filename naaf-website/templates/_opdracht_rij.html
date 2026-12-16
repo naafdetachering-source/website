@@ -12,9 +12,7 @@
       {% endif %}
     {% endif %}
     <h3>{{ opdracht['titel'] }}</h3>
-    <p>{{ opdracht['samenvatting'] }}</p>
-  </div>
-  <div class="job-row-meta">
+  <div class="vacancy-facts">
     {% if opdracht['locatie'] %}<span>{{ opdracht['locatie'] }}{% if opdracht['werkvorm'] %} ({{ opdracht['werkvorm']|lower }}){% endif %}</span>{% endif %}
     {% if opdracht['contractvorm'] %}<span>{{ opdracht['contractvorm'] }}</span>{% endif %}
     {% if opdracht['uren'] %}<span>{{ opdracht['uren'] }}</span>{% endif %}
@@ -23,5 +21,7 @@
     {% if opdracht['tarief_indicatie'] %}<span>Vergoeding: {{ opdracht['tarief_indicatie']|tarief_weergave }}</span>{% endif %}
     {% if opdracht['sollicitatie_deadline'] %}<span>Solliciteer vóór {{ opdracht['sollicitatie_deadline'] }}</span>{% endif %}
   </div>
-  <span class="job-bekijk">Bekijk opdracht</span>
+    <p>{{ opdracht['samenvatting'] }}</p>
+  </div>
+  <span class="job-bekijk">Bekijk opdracht <span aria-hidden="true">→</span></span>
 </a>

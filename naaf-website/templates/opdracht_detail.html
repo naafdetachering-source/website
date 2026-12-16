@@ -15,52 +15,7 @@
           <span class="job-tag deadline-{{ deadline_info.kleur }}">Nog {{ deadline_info.dagen }} dag(en) om te solliciteren</span>
         {% endif %}
       {% endif %}
-      <h1 style="margin-top:16px; font-size:clamp(1.8rem,3vw,2.4rem);">{{ opdracht['titel'] }}</h1>
-
-      <div class="job-row-meta" style="margin-top:16px; margin-bottom:36px;">
-        {% if opdracht['locatie'] %}<span>{{ opdracht['locatie'] }}{% if opdracht['werkvorm'] %} ({{ opdracht['werkvorm']|lower }}){% endif %}</span>{% endif %}
-        {% if opdracht['contractvorm'] %}<span>Contractvorm: {{ opdracht['contractvorm'] }}</span>{% endif %}
-        {% if opdracht['ervaringsniveau'] %}<span>Ervaring: {{ opdracht['ervaringsniveau']|lower }}</span>{% endif %}
-        {% if opdracht['werktijden'] %}<span>Werktijden: {{ opdracht['werktijden'] }}</span>{% endif %}
-        {% if opdracht['ploegendienst'] == 'ja' %}<span>Ploegendienst</span>{% endif %}
-        {% if opdracht['uren'] %}<span>{{ opdracht['uren'] }}</span>{% endif %}
-        {% if opdracht['startdatum'] %}<span>Start: {{ opdracht['startdatum'] }}</span>{% endif %}
-        {% if opdracht['duur'] %}<span>{{ opdracht['duur'] }}</span>{% endif %}
-        {% if opdracht['tarief_indicatie'] %}<span>Vergoeding: {{ opdracht['tarief_indicatie']|tarief_weergave }}</span>{% endif %}
-        {% if opdracht['sollicitatie_deadline'] %}<span>Solliciteer vóór: {{ opdracht['sollicitatie_deadline'] }}</span>{% endif %}
-      </div>
-
-      {% for alinea in opdracht['omschrijving'].split('\n\n') %}
-        <p style="color:var(--ink-soft); margin-bottom:16px;">{{ alinea }}</p>
-      {% endfor %}
-
-      {% if werkzaamheden %}
-        <h3 style="margin-top:32px; margin-bottom:14px; font-size:1.15rem;">Werkzaamheden</h3>
-        <ul class="req-list">
-          {% for w in werkzaamheden %}<li>{{ w }}</li>{% endfor %}
-        </ul>
-      {% endif %}
-
-      {% if eisen %}
-        <h3 style="margin-top:32px; margin-bottom:14px; font-size:1.15rem;">Harde eisen</h3>
-        <ul class="req-list">
-          {% for eis in eisen %}<li>{{ eis }}</li>{% endfor %}
-        </ul>
-      {% endif %}
-
-      {% if wensen %}
-        <h3 style="margin-top:28px; margin-bottom:14px; font-size:1.15rem;">Wensen</h3>
-        <ul class="req-list">
-          {% for wens in wensen %}<li>{{ wens }}</li>{% endfor %}
-        </ul>
-      {% endif %}
-
-      {% if certificaten %}
-        <h3 style="margin-top:28px; margin-bottom:14px; font-size:1.15rem;">Certificaten</h3>
-        <ul class="req-list">
-          {% for c in certificaten %}<li>{{ c }}</li>{% endfor %}
-        </ul>
-      {% endif %}
+      {% include '_vacaturetekst.html' %}
 
       <p style="margin-top:36px;"><a href="#solliciteren" class="btn btn-blue">Solliciteer op deze opdracht</a></p>
     </div>
