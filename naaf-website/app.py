@@ -1155,7 +1155,7 @@ precies met deze sleutels:
   "duur": "neem expliciete einddatum en optie op verlenging over (bijv. 'Tot 1 december 2027, optie op verlenging'); bereken niet onnodig",
   "sollicitatie_deadline": "YYYY-MM-DD, alleen als expliciet vermeld; anders leeg",
   "uren_min": "minimum uren per week als geheel getal, alleen als expliciet vermeld; anders null",
-  "reply_draft": "kort professioneel Nederlands ontvangst- en opvolgantwoord, zonder toezeggingen over kandidaten of tarieven",
+  "reply_draft": "kort professioneel Nederlands ontvangst- en opvolgantwoord, zonder toezeggingen over kandidaten of tarieven. Als onduidelijk is of zzp of detachering is toegestaan, vraag dit expliciet: Is dit mogelijk op basis van zzp, detachering of beide?",
   "samenvatting": "één pakkende zin (max. ~20 woorden) die de opdracht samenvat voor een overzichtspagina",
   "omschrijving": "een concrete, natuurlijke omschrijving van 1-3 korte alinea's in het Nederlands, gescheiden door een lege regel (\\n\\n), gebaseerd op de opdrachtomschrijving en het beoogde resultaat uit de brontekst",
   "eisen": ["array van strings — ALLEEN de harde, kandidaat-gerichte knock-outeisen (ervaring, opleiding, beschikbaarheid). Laat eisen over het MAXIMUMTARIEF of de fee van een platform WEG, die vult de gebruiker zelf in."],
