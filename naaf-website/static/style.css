@@ -1279,3 +1279,22 @@ header.site nav.links > a, header.site .nav-group-toggle { white-space: nowrap; 
   .contact-card .btn{width:100%;margin-right:0;}
   .contact-mail + .contact-mail{margin-top:10px;}
 }
+
+/* Vacancy overview, detail and saved draft preview */
+.job-list a.job-row {align-items:center;gap:14px 28px}
+.job-list .job-row-main h3 {font-size:1.28rem;line-height:1.35;margin:10px 0 6px}
+.job-list .job-row-main p {max-width:70ch;line-height:1.65}
+.job-list .job-bekijk {color:var(--blue-deep);font-weight:600;white-space:nowrap}
+.vacancy-facts {display:flex;flex-wrap:wrap;gap:6px 0;color:var(--ink-soft);font-size:.92rem;font-weight:500;line-height:1.5;margin:0 0 10px}
+.vacancy-facts span:not(:last-child)::after {content:"·";color:var(--blue);font-weight:700;margin:0 10px}
+.vacancy-copy {max-width:820px;overflow-wrap:anywhere}
+.vacancy-copy > :is(h1,h2) {margin:14px 0 12px;font-size:clamp(1.75rem,3vw,2.4rem);line-height:1.18}
+.vacancy-copy .vacancy-facts {padding-bottom:20px;margin-bottom:24px;border-bottom:1px solid var(--line);font-size:1rem}
+.vacancy-copy > p {color:var(--ink-soft);line-height:1.75;max-width:72ch;margin:0 0 16px}
+.vacancy-copy > p:first-of-type {color:var(--ink);font-size:1.1rem;line-height:1.65}
+.vacancy-copy > h3 {margin:28px 0 12px;font-size:1.22rem}
+.vacancy-preview {border:1px solid var(--line);background:var(--surface);margin:0 0 24px;border-radius:8px}
+.vacancy-preview summary {cursor:pointer;padding:16px 20px;color:var(--blue-deep);font-weight:600}
+.vacancy-preview small {color:var(--ink-soft);font-weight:400;margin-left:10px}
+.vacancy-preview .vacancy-copy {margin:0 auto;padding:0 20px 28px}
+@media(max-width:600px){.vacancy-facts {font-size:.88rem}.vacancy-preview small {display:block;margin-left:0}}

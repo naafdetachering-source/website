@@ -6,6 +6,14 @@
 <div class="section-head"><a href="{{ url_for('workflow.inbox') }}">← Inbox</a><h2>{{ fields.titel or draft.subject or 'Vacatureconcept' }}</h2><p>Status: {{ draft.status }} · Alleen beheerders zien deze pagina.</p>
 {% if draft.published_opdracht_id %}<a class="btn btn-blue" href="{{ url_for('workflow.matching',opdracht_id=draft.published_opdracht_id) }}">Bekijk top 4 hotlist-matches</a>{% endif %}</div>
 {% for warning in draft.validation_warnings %}<div class="workflow-warning">{{ warning }}</div>{% endfor %}
+{% if fields.omschrijving or fields.samenvatting %}
+<details class="vacancy-preview">
+  <summary>Vacaturevoorbeeld bekijken <small>Opgeslagen versie</small></summary>
+  {% with opdracht=fields, preview=true, werkzaamheden=fields.werkzaamheden, eisen=fields.eisen, wensen=fields.wensen, certificaten=fields.certificaten %}
+    {% include '_vacaturetekst.html' %}
+  {% endwith %}
+</details>
+{% endif %}
 <div class="workflow-grid">
 <div class="workflow-panel">
 <h3>Originele e-mail</h3><p><strong>Afzender:</strong> {{ draft.sender }}</p><p><strong>Onderwerp:</strong> {{ draft.subject }}</p><pre class="workflow-source">{{ draft.body_text or 'Geen berichttekst.' }}</pre>
