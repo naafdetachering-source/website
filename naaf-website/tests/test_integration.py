@@ -690,3 +690,34 @@ def test_fictional_test_draft_cannot_publish_or_send(demo):
         assert db.execute("SELECT COUNT(*) AS n FROM opdrachten WHERE titel=%s", (subject,)).fetchone()["n"] == 0
         row = db.execute("SELECT d.status,d.private_fields FROM naaf_job_drafts d JOIN naaf_incoming_messages m ON d.message_id=m.id WHERE m.subject=%s", (subject,)).fetchone()
         assert row["status"] == "concept" and not row["private_fields"].get("reply_state")
+
+
+def test_verlopen_opdracht_gaat_offline_zonder_verlies(demo):
+    from operations import amsterdam_today, close_expired_jobs
+    yesterday = (amsterdam_today() - timedelta(days=1)).isoformat()
+    today = amsterdam_today().isoformat()
+    with demo.app.app_context():
+        db = demo.get_db()
+        def create(name, deadline):
+            row = db.execute(
+                """INSERT INTO opdrachten(aangemaakt_op,titel,functiegebied,locatie,samenvatting,omschrijving,sollicitatie_deadline,actief)
+                    VALUES ('2026-12-04',%s,'Elektromonteur','Haarlem','Test','Test',%s,true) RETURNING id""",
+                (name, deadline),
+            ).fetchone()
+            return row["id"]
+        expired = create("Verlopen testvacature", yesterday)
+        open_today = create("Vandaag nog open testvacature", today)
+        db.commit()
+    c = demo.app.test_client()
+    assert c.get(f"/opdrachten/{expired}").status_code == 410
+    assert b"Verlopen testvacature" not in c.get("/opdrachten").data
+    assert c.get(f"/opdrachten/{open_today}").status_code == 200
+    with demo.app.app_context():
+        db = demo.get_db()
+        close_expired_jobs(db)
+        close_expired_jobs(db)
+        db.commit()
+        assert db.execute("SELECT actief FROM opdrachten WHERE id=%s", (expired,)).fetchone()["actief"] is False
+        assert db.execute("SELECT actief FROM opdrachten WHERE id=%s", (open_today,)).fetchone()["actief"] is True
+        assert db.execute("SELECT count(*) AS n FROM naaf_notifications WHERE opdracht_id=%s AND kind='deadline'", (expired,)).fetchone()["n"] == 1
+    assert c.get(f"/opdrachten/{expired}").status_code == 404
