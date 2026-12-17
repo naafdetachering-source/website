@@ -1742,6 +1742,29 @@ def contact_pagina():
 # ---------------------------------------------------------------------------
 
 
+def selecteer_vacature(opdrachten, vacature_id):
+    """Selecteer binnen de beschikbare openbare resultaten; standaard de eerste."""
+    return next(
+        (o for o in opdrachten if str(o.get("id")) == vacature_id),
+        opdrachten[0] if opdrachten else None,
+    )
+
+
+def vacature_preview_lijsten(opdracht):
+    """Lees de kandidaatgerichte lijsten veilig, ook bij oudere vacaturegegevens."""
+    lijsten = {}
+    for veld in ("eisen", "wensen", "werkzaamheden", "certificaten"):
+        try:
+            waarden = json.loads((opdracht or {}).get(veld + "_json") or "[]")
+        except (ValueError, TypeError):
+            waarden = []
+        lijsten[veld] = (
+            [v for v in waarden if isinstance(v, str) and v.strip()]
+            if isinstance(waarden, list) else []
+        )
+    return lijsten
+
+
 @app.route("/opdrachten")
 def opdrachten_lijst():
     """Toont alleen actieve technische opdrachten en past de gekozen filters toe.
@@ -1752,9 +1775,13 @@ def opdrachten_lijst():
     alle_opdrachten = haal_actieve_opdrachten(get_db())
     filters = lees_filters(request.args)
     gevonden = filter_opdrachten(alle_opdrachten, filters)
+    # Alleen een openbare opdracht uit de gefilterde resultaten mag worden getoond.
+    geselecteerd = selecteer_vacature(gevonden, request.args.get("vacature", ""))
     return render_template(
         "opdrachten.html",
         opdrachten=gevonden,
+        geselecteerd=geselecteerd,
+        **vacature_preview_lijsten(geselecteerd),
         meer_actief=any(filters[naam] for naam in EXTRA_FILTERS),
         locaties=sorted({o["locatie"] for o in alle_opdrachten if o.get("locatie")}),
         filters=filters,
