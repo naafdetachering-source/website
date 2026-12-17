@@ -58,6 +58,7 @@ from security import (
 )
 from vacature_filters import EXTRA_FILTERS, lees_filters, filter_opdrachten
 from n8n_bridge import CSRF_EXEMPT_ENDPOINTS, register_n8n
+from operations import amsterdam_today
 from account_security import (
     accept_totp,
     token_hash,
@@ -950,7 +951,7 @@ def bereken_deadline_info(deadline_str):
     except ValueError:
         return None
 
-    dagen = (deadline_datum - datetime.now(timezone.utc).date()).days
+    dagen = (deadline_datum - amsterdam_today()).days
     if dagen <= 4:
         kleur = "rood"
     elif dagen <= 7:
@@ -1171,7 +1172,7 @@ Regels:
 - Maak onderscheid tussen opleidingsniveau, werk- en denkniveau en een daadwerkelijk behaald diploma. Neem 'Mbo 4 werktuigbouwkunde' letterlijk als niveau over, NOOIT als 'Mbo 4 diploma' of 'afgeronde opleiding' tenzij die eis expliciet in de bron staat. Behoud verplichte diploma’s wanneer ze wel expliciet worden gevraagd.
 - Contractvorm onbekend? Laat het veld leeg. Als de bron expliciet geen zzp toestaat: vermeld 'Geen zzp toegestaan' bij de harde eisen. Verwar een uitsluiting niet met toestemming voor een andere contractvorm.
 - Gebruik alleen feiten uit de bron. Verzin geen collega's, voordelen, werkgever, verantwoordelijkheden of extra eisen. Houd het kort als de bron weinig informatie geeft.
-- Bewaar exact de harde eisen, werkvorm inclusief verplichte kantoordagen, eventuele uitsluiting van zzp of eis van loondienst. Noem ZZP nooit als contractvorm wanneer dit is uitgesloten. Scheid harde eisen van pre's, wensen en competenties. Interne aanleverinstructies (CV-formaat, geboortedatum, vakantieopgave, tarieven, ontvanger) zijn geen functie-eisen. Een deadline voor aanbieden is de uiterste brondeadline; zet die als datum in sollicitatie_deadline. Noem geen opdrachtgevernaam als bekendmaking niet uitdrukkelijk is toegestaan.
+- Bewaar exact de harde eisen, werkvorm inclusief verplichte kantoordagen, eventuele uitsluiting van zzp of eis van loondienst. Noem ZZP nooit als contractvorm wanneer dit is uitgesloten. Scheid harde eisen van pre's, wensen en competenties. Interne aanleverinstructies (CV-formaat, geboortedatum, vakantieopgave, tarieven, ontvanger) zijn geen functie-eisen. Een deadline voor aanbieden is de uiterste brondeadline; zet die als originele datum in sollicitatie_deadline zodat de server de kandidaatdeadline zelf één kalenderdag eerder berekent. Verwerk de originele aanbieddeadline, tijd of instructies NOOIT in de titel, samenvatting, omschrijving, eisen, wensen of andere kandidaatgerichte velden. Noem geen opdrachtgevernaam als bekendmaking niet uitdrukkelijk is toegestaan.
 - Gebruik geen kopjes of opsommingen in de omschrijving. Zet harde eisen en wensen uitsluitend in de aparte lijsten. Schrijf de samenvatting als één concrete zin over het werk.
 - Gebruik nergens gedachtestreepjes (— of –); gebruik gewone leestekens zoals punten, komma's of dubbele punten.
 - Als een veld niet met zekerheid uit de tekst valt af te leiden, geef dan een lege string "" (of [] voor eisen/wensen) — verzin niets.
@@ -1803,11 +1804,14 @@ def opdracht_detail(opdracht_id):
     opdracht = dict(opdracht)
     opdracht.pop("notities", None)
 
+    deadline_info = bereken_deadline_info(opdracht["sollicitatie_deadline"])
+    if deadline_info and deadline_info["verstreken"]:
+        return render_template("opdracht_gesloten.html", contact_email=CONTACT_EMAIL), 410
+
     eisen = json.loads(opdracht["eisen_json"])
     wensen = json.loads(opdracht["wensen_json"])
     werkzaamheden = json.loads(opdracht["werkzaamheden_json"] or "[]")
     certificaten = json.loads(opdracht["certificaten_json"] or "[]")
-    deadline_info = bereken_deadline_info(opdracht["sollicitatie_deadline"])
     return render_template(
         "opdracht_detail.html",
         opdracht=opdracht,
@@ -1833,19 +1837,9 @@ def opdracht_solliciteren(opdracht_id):
 
     detail_url = url_for("opdracht_detail", opdracht_id=opdracht_id)
 
-    if opdracht["sollicitatie_deadline"]:
-        try:
-            deadline_datum = datetime.strptime(
-                opdracht["sollicitatie_deadline"], "%Y-%m-%d"
-            ).date()
-            if datetime.now(timezone.utc).date() > deadline_datum:
-                flash(
-                    "De sollicitatietermijn voor deze opdracht is helaas verstreken.",
-                    "sollicitatie-error",
-                )
-                return redirect(detail_url + "#solliciteren")
-        except ValueError:
-            pass
+    deadline_info = bereken_deadline_info(opdracht["sollicitatie_deadline"])
+    if deadline_info and deadline_info["verstreken"]:
+        return render_template("opdracht_gesloten.html", contact_email=CONTACT_EMAIL), 410
 
     naam = request.form.get("naam", "").strip()
     email = request.form.get("email", "").strip().lower()
@@ -2122,11 +2116,6 @@ def admin_dashboard():
     if functiegebied_filter:
         voorwaarden.append("o.functiegebied = %s")
         params.append(functiegebied_filter)
-    if status_filter == "open":
-        voorwaarden.append("o.actief")
-    elif status_filter == "offline":
-        voorwaarden.append("NOT o.actief")
-
     where_clause = f"WHERE {' AND '.join(voorwaarden)}" if voorwaarden else ""
     opdrachten = db.execute(
         f"""
@@ -2142,6 +2131,13 @@ def admin_dashboard():
     for o in opdrachten:
         o = dict(o)
         o["deadline_info"] = bereken_deadline_info(o.get("sollicitatie_deadline"))
+        # De deadline is leidend, ook wanneer n8n nog geen onderhoudsronde draaide.
+        if o["deadline_info"] and o["deadline_info"]["verstreken"]:
+            o["actief"] = False
+        if status_filter == "open" and not o["actief"]:
+            continue
+        if status_filter == "offline" and o["actief"]:
+            continue
         opdrachten_verwerkt.append(o)
 
     # Deadline-filter doen we in Python, want die is afgeleid (rood/oranje/groen/geen)
@@ -2189,13 +2185,17 @@ def admin_account():
         ).fetchall()
         if o["functiegebied"] in FUNCTIES
     ]
+    for o in alle_opdrachten:
+        o["deadline_info"] = bereken_deadline_info(o["sollicitatie_deadline"])
+        if o["deadline_info"] and o["deadline_info"]["verstreken"]:
+            o["actief"] = False
     totaal_open = sum(1 for o in alle_opdrachten if o["actief"])
     deadlines_bijna = sum(
         1
         for o in alle_opdrachten
         if o["actief"]
-        and bereken_deadline_info(o["sollicitatie_deadline"])
-        and bereken_deadline_info(o["sollicitatie_deadline"])["kleur"]
+        and o["deadline_info"]
+        and o["deadline_info"]["kleur"]
         in ("rood", "oranje")
     )
     totaal_in_behandeling = db.execute(
