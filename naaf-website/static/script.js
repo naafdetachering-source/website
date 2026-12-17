@@ -119,3 +119,65 @@ document.addEventListener('DOMContentLoaded', () => {
     box.addEventListener('click', () => input.focus());
   });
 });
+
+
+// Vacaturezoeker: werk de rechterkolom bij zonder de zoekfilters te verliezen.
+// Op mobiel, bij uitgeschakeld JavaScript of bij een netwerkfout blijven
+// de normale links naar de afzonderlijke vacaturepagina werken.
+document.addEventListener('DOMContentLoaded', () => {
+  const overview = document.querySelector('[data-vacature-browser]');
+  if (!overview) return;
+  const pane = overview.querySelector('.vacature-board-detail');
+  const status = overview.querySelector('[data-preview-status]');
+  const desktop = window.matchMedia('(min-width: 961px)');
+  let pending = null;
+
+  overview.addEventListener('click', async (event) => {
+    const link = event.target.closest('a[data-preview-url]');
+    if (!link || !desktop.matches || event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!pane || !window.fetch || !window.AbortController) return;
+    event.preventDefault();
+    if (pending) pending.abort();
+    if (pane.dataset.selectedId === link.dataset.vacatureId) {
+      pane.removeAttribute('aria-busy');
+      return;
+    }
+    const controller = new AbortController();
+    pending = controller;
+    pane.setAttribute('aria-busy', 'true');
+    try {
+      const response = await fetch(link.dataset.previewUrl, {
+        signal: controller.signal,
+        credentials: 'same-origin'
+      });
+      if (!response.ok) throw new Error('Vacature niet beschikbaar');
+      const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const next = html.querySelector('.vacature-board-detail');
+      if (!next || next.dataset.selectedId !== link.dataset.vacatureId) {
+        throw new Error('Vacature niet meer beschikbaar');
+      }
+      if (controller.signal.aborted || pending !== controller) return;
+      pane.replaceChildren(...Array.from(next.childNodes));
+      pane.dataset.selectedId = next.dataset.selectedId;
+      pane.scrollTop = 0;
+      overview.querySelectorAll('a[data-preview-url]').forEach((item) => {
+        const selected = item === link;
+        item.classList.toggle('is-geselecteerd', selected);
+        if (selected) item.setAttribute('aria-current', 'true');
+        else item.removeAttribute('aria-current');
+      });
+      if (status) status.textContent = 'Vacature geopend: ' + (link.querySelector('h2')?.textContent || '');
+      history.pushState({ vacaturePreview: true }, '', link.dataset.previewUrl);
+    } catch (error) {
+      if (!controller.signal.aborted && pending === controller) window.location.assign(link.href);
+    } finally {
+      if (pending === controller) {
+        pane.removeAttribute('aria-busy');
+        pending = null;
+      }
+    }
+  });
+  // Bij terug/vooruit hervat de server de juiste selectie en filters.
+  window.addEventListener('popstate', () => { window.location.reload(); });
+});

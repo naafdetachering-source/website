@@ -1326,3 +1326,83 @@ header.site nav.links > a, header.site .nav-group-toggle { white-space: nowrap; 
   .vacancy-apply{padding-top:40px;scroll-margin-top:76px}
   .vacancy-copy > h2.vacancy-subheading,.vacancy-copy > h3{font-size:1.23rem}
 }
+
+
+/* ---------- Vacaturezoeker: NAAF split view ---------- */
+.vacature-board{padding:42px 0 64px;background:#f5f6f3;}
+.vacature-board-wrap{max-width:1460px;}
+.vacature-board-intro{margin:0 0 24px;}
+.vacature-board-intro h1{font-size:clamp(2rem,3.2vw,2.85rem);line-height:1.15;}
+.vacature-board-intro p{margin:9px 0 0;color:var(--ink-soft);font-size:1rem;}
+.vacature-board .jobs-filter{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:16px;margin-bottom:26px;}
+.vacature-board .jobs-filter .filter-zoek{grid-column:span 3;padding:11px 15px;min-height:48px;font-size:1rem;border:1px solid #d5d9df;}
+.vacature-board .jobs-filter .jobs-search-submit{min-height:48px;font-size:.95rem;}
+.vacature-board .jobs-filter select{min-height:44px;font-size:.87rem;border:1px solid #d5d9df;}
+.vacature-board .jobs-filter .meer-filters{grid-column:1/-1;width:100%;margin-top:3px;}
+.vacature-board .jobs-filter .meer-filters summary{padding:6px 0;}
+.vacature-board .jobs-filter-footer{justify-content:flex-end;padding-top:8px;}
+.vacature-board .resultaat-balk{font-size:.92rem;margin-bottom:14px;align-items:center;}
+.vacature-board .resultaat-balk strong{font-size:1.08rem;color:var(--ink);}
+.vacature-board .resultaat-balk a{display:inline-block;border:1px solid transparent;border-radius:6px;padding:5px 10px;margin-left:4px;}
+.vacature-board .resultaat-balk a.sorteer-actief{border-color:#d6dbe8;color:var(--blue-deep);background:#fff;}
+
+.vacature-browser{display:grid;grid-template-columns:minmax(290px, .87fr) minmax(0, 1.33fr);align-items:start;gap:24px;}
+.vacature-kaarten{display:grid;gap:12px;min-width:0;}
+.vacature-kaart{position:relative;display:block;padding:20px 22px 18px;background:var(--surface);border:1px solid #dfe3e9;border-radius:12px;text-decoration:none;color:var(--ink);min-width:0;overflow-wrap:anywhere;transition:border-color .15s,background .15s,box-shadow .15s;}
+.vacature-kaart:hover{border-color:#9caef5;box-shadow:0 3px 14px rgba(18,20,28,.045);}
+.vacature-kaart-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:7px;}
+.vacature-kaart-sector{color:var(--blue-deep);font-weight:600;font-size:.76rem;line-height:1.45;}
+.vacature-deadline{font-size:.72rem;font-weight:600;border-radius:4px;padding:2px 6px;white-space:nowrap;line-height:1.5;}
+.vacature-kaart h2{font-size:clamp(1.13rem,1.65vw,1.42rem);line-height:1.25;margin:0 0 8px;letter-spacing:-.025em;}
+.vacature-kaart-locatie{display:flex;align-items:center;gap:7px;font-size:.89rem;line-height:1.5;color:var(--ink-soft);margin-bottom:13px;}
+.vacature-kaart-locatie .fact-pin{transform:scale(.88);}
+.vacature-kaart-facts{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 11px;}
+.vacature-kaart-facts:empty{display:none;}
+.vacature-kaart-facts span{display:inline-block;padding:4px 8px;border-radius:5px;background:#f0f2f5;color:#333d51;font-size:.78rem;line-height:1.4;font-weight:500;max-width:100%;}
+.vacature-kaart-facts .vacature-contract{background:var(--blue-tint);color:var(--blue-deep);}
+.vacature-kaart p{color:var(--ink-soft);font-size:.89rem;line-height:1.6;margin:0 0 12px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+.vacature-kaart-link{display:flex;align-items:center;justify-content:space-between;font-size:.82rem;font-weight:650;color:var(--blue-deep);}
+.vacature-kaart-link span{font-size:1.2rem;line-height:1;}
+.vacature-board-detail{position:sticky;top:100px;max-height:calc(100vh - 116px);max-height:calc(100dvh - 116px);overflow-y:auto;overscroll-behavior-y:auto;min-width:0;border:1px solid #dfe3e9;border-radius:14px;background:#fff;box-shadow:0 4px 22px rgba(18,20,28,.04);scrollbar-width:thin;scrollbar-color:#b9c3d6 transparent;}
+.vacature-board-detail:focus-visible{outline:2px solid var(--blue);outline-offset:3px;}
+.vacature-board-detail[aria-busy="true"]{opacity:.72;}
+.vacature-board-detail .vacancy-copy{max-width:none;}
+.vacature-board-heading{padding:26px 30px 24px;border-top:4px solid var(--blue);background:linear-gradient(115deg,#f3f6ff 0%,#fff 78%);border-bottom:1px solid #e4e9f3;}
+.vacature-board-sector{margin:0 0 8px;color:var(--blue-deep);font-weight:600;font-size:.82rem;}
+.vacature-board-heading h2{margin:0 0 16px;font-size:clamp(1.65rem,2.75vw,2.35rem);line-height:1.13;color:#111a35;}
+.vacature-board-detail .vacancy-copy .vacancy-detail-facts{border:0;padding:0;margin:0 0 22px;gap:9px 18px;font-size:.9rem;}
+.vacature-board-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+.vacature-board-actions .btn{min-height:46px;padding:11px 22px;}
+.vacature-full-link{color:var(--blue-deep);text-decoration:none;font-size:.86rem;font-weight:600;}
+.vacature-full-link:hover{text-decoration:underline;}
+.vacature-board-body{padding:26px 30px 34px;font-size:1rem;line-height:1.7;}
+.vacature-board-body>p{margin:0 0 16px;color:var(--ink-soft);white-space:pre-line;}
+.vacature-board-body>p:first-child{color:var(--ink);}
+.vacature-board-body>h3{margin:28px 0 11px;font-size:1.25rem;line-height:1.3;}
+.vacature-board-body .req-list{gap:9px;}
+.vacature-board-body .req-list li{font-size:.96rem;line-height:1.6;}
+.vacature-empty{background:#fff;border:1px solid var(--line);padding:26px;border-radius:12px;color:var(--ink-soft);}
+.vacature-empty a{color:var(--blue-deep);}
+.vacature-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+
+@media(min-width:961px){
+  .vacature-kaart.is-geselecteerd{border-color:var(--blue);box-shadow:inset 4px 0 0 var(--blue),0 3px 14px rgba(47,91,255,.07);background:#fbfcff;}
+}
+@media(max-width:960px){
+  .vacature-browser{grid-template-columns:1fr;gap:0;}
+  .vacature-board-detail{display:none;}
+  .vacature-board .jobs-filter{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .vacature-board .jobs-filter .filter-zoek{grid-column:1/-1;}
+  .vacature-board .jobs-filter .jobs-search-submit{grid-column:1/-1;grid-row:2;}
+  .vacature-board{padding-top:30px;}
+}
+@media(max-width:560px){
+  .vacature-board-wrap{padding-inline:16px;}
+  .vacature-board .jobs-filter{padding:12px;gap:8px;margin-bottom:20px;}
+  .vacature-board .jobs-filter select{font-size:1rem;}
+  .vacature-board-intro{margin-bottom:19px;}
+  .vacature-board-intro h1{font-size:2rem;}
+  .vacature-board .resultaat-balk{gap:4px;}
+  .vacature-board .resultaat-balk a{padding:4px 5px;}
+  .vacature-kaart{padding:16px;}
+}

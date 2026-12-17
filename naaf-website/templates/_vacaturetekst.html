@@ -1,4 +1,7 @@
 <article class="vacancy-copy">
+  {% if board_preview|default(false) %}<div class="vacature-board-heading">
+    {% if opdracht.sector %}<p class="vacature-board-sector">{{ opdracht.sector }}</p>{% endif %}
+  {% endif %}
   {% if preview|default(false) %}<h2>{{ opdracht.titel }}</h2>{% else %}<h1>{{ opdracht.titel }}</h1>{% endif %}
   <div class="vacancy-facts vacancy-detail-facts">
         {% if opdracht['locatie'] %}<span class="vacancy-fact"><i class="fact-icon fact-pin" aria-hidden="true"></i>{{ opdracht['locatie'] }}{% if opdracht['werkvorm'] %} ({{ opdracht['werkvorm']|lower }}){% endif %}</span>{% endif %}
@@ -11,7 +14,14 @@
         {% if opdracht['duur'] %}<span>{{ opdracht['duur'] }}</span>{% endif %}
         {% if opdracht['sollicitatie_deadline'] %}<span>Solliciteer vóór: {{ opdracht['sollicitatie_deadline'] }}</span>{% endif %}
   </div>
-  {% if not preview|default(false) %}
+  {% if board_preview|default(false) %}
+    <div class="vacature-board-actions">
+      <a href="{{ url_for('opdracht_detail', opdracht_id=opdracht.id) }}#solliciteren" class="btn btn-blue">Solliciteer direct</a>
+      <a href="{{ url_for('opdracht_detail', opdracht_id=opdracht.id) }}" class="vacature-full-link">Open volledige vacature <span aria-hidden="true">↗</span></a>
+    </div>
+    </div>
+    <div class="vacature-board-body">
+  {% elif not preview|default(false) %}
     <div class="vacancy-top-action"><a href="#solliciteren" class="btn btn-blue">Solliciteer direct</a></div>
   {% endif %}
   {% set tekst = (opdracht.omschrijving or opdracht.samenvatting or '')|replace('\r\n','\n')|replace('\r','\n') %}
@@ -28,4 +38,5 @@
     {% if preview|default(false) %}<h3>Wat bieden wij?</h3>{% else %}<h2 class="vacancy-subheading">Wat bieden wij?</h2>{% endif %}
     <p>Vergoeding: {{ opdracht['tarief_indicatie']|tarief_weergave }}</p>
   {% endif %}
+  {% if board_preview|default(false) %}</div>{% endif %}
 </article>
