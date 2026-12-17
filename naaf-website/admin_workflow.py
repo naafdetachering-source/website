@@ -38,7 +38,7 @@ def candidate_deadline(source_deadline):
 
 
 OFFER_DEADLINE = re.compile(
-    r"(?i)\b(?:aanbieddeadline|aanbiedingsdeadline|aanbieddatum|deadline(?:\s+voor)?\s+aanbieden|uiterste\s+(?:aanbieddatum|reactiedatum|inschrijfdatum)|sluitingsdatum|reactiedeadline|deadline|reageren\s+(?:uiterlijk|voor|vóór))\b"
+    r"(?i)\b(?:aanbieddeadline|aanbiedingsdeadline|aanbieddatum|sollicitatiedeadline|deadline(?:\s+voor)?\s+aanbieden|uiterste\s+(?:aanbieddatum|reactiedatum|inschrijfdatum)|sluitingsdatum|reactiedeadline|deadline|reageren\s+(?:uiterlijk|voor|vóór))\b"
 )
 SOURCE_DATE = re.compile(r"(?<!\d)(?:\d{4}-\d{2}-\d{2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4})(?!\d)")
 
@@ -342,6 +342,15 @@ def register_workflow(
             if original and (not fields["sollicitatie_deadline"] or fields["sollicitatie_deadline"] > latest_candidate):
                 flash("De sollicitatiedeadline moet uiterlijk één kalenderdag vóór de interne aanbieddeadline liggen.", "admin-error")
                 return redirect(url_for("workflow.draft", draft_id=draft_id))
+            if original:
+                candidate_copy = "\n".join(
+                    [fields[k] for k in PUBLIC_TEXT if k != "sollicitatie_deadline"] +
+                    [v for k in PUBLIC_LISTS for v in fields[k]]
+                )
+                copy_deadline, copy_conflicting = explicit_deadline({"ai_source": candidate_copy})
+                if copy_deadline == original or copy_conflicting:
+                    flash("Verwijder de interne aanbieddeadline uit de openbare vacaturetekst. Gebruik alleen het kandidaatdeadlineveld.", "admin-error")
+                    return redirect(url_for("workflow.draft", draft_id=draft_id))
             # Fail closed if obvious private content is in any candidate-facing text.
             if any(clean_source(fields[k])[1] for k in PUBLIC_TEXT) or any(
                 clean_source(v)[1] for k in PUBLIC_LISTS for v in fields[k]
