@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Opdracht gesloten | naaf{% endblock %}
+{% block content %}
+<section><div class="wrap" style="max-width:820px">
+  <h1>Deze opdracht is gesloten</h1>
+  <p>De sollicitatiedeadline is verstreken. Bekijk andere technische opdrachten die nog openstaan.</p>
+  <a class="btn btn-blue" href="{{ url_for('opdrachten_lijst') }}">Bekijk openstaande opdrachten</a>
+</div></section>
+{% endblock %}
