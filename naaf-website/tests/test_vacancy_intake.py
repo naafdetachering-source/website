@@ -129,3 +129,32 @@ def test_source_guard_does_not_pass_generic_unsupported_diploma():
     from workflow import guard_ai_requirements
     with pytest.raises(ValueError, match="diploma"):
         guard_ai_requirements({"eisen": ["Diploma verplicht"]}, "Ervaring met onderhoudsplanning.")
+
+@pytest.mark.parametrize("source,expected", [
+    ("2026-12-18", ("2026-12-18", "2026-12-17")),
+    ("2027-01-01", ("2027-01-01", "2026-12-31")),
+    ("2028-03-01", ("2028-03-01", "2028-02-29")),
+    ("", ("", "")),
+    ("onbekend", ("", "")),
+])
+def test_candidate_deadline_one_calendar_day_earlier(source, expected):
+    from admin_workflow import candidate_deadline
+    assert candidate_deadline(source) == expected
+
+
+@pytest.mark.parametrize("line, expected", [
+    ("De deadline voor aanbieden is uiterlijk 18-12-2026", "2026-12-18"),
+    ("Sluitingsdatum: 04/01/2027", "2027-01-04"),
+    ("Aanbieddeadline: 2027-01-01", "2027-01-01"),
+    ("Startdatum 18-12-2026", ""),
+    ("Deadline: 31-02-2027", ""),
+])
+def test_explicit_deadline_from_mail_or_pdf(line, expected):
+    from admin_workflow import explicit_deadline
+    assert explicit_deadline({"ai_source": line}) == (expected, False)
+    assert explicit_deadline({"internal_source": line}) == (expected, False)
+
+
+def test_different_source_deadlines_require_review():
+    from admin_workflow import explicit_deadline
+    assert explicit_deadline({"ai_source": "Deadline 18-12-2026", "internal_source": "Aanbieddatum 20-12-2026"}) == ("", True)

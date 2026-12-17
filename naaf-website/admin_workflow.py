@@ -1,6 +1,7 @@
 """Flask admin-only vacancy intake, review, reply drafts and candidate preferences."""
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from email.utils import parseaddr
 import json
 import re
@@ -23,6 +24,45 @@ from security import safe_original
 
 def is_test_subject(subject):
     return str(subject or "").strip().upper().startswith("[NAAF TEST")
+
+
+def candidate_deadline(source_deadline):
+    """Platformdeadline blijft intern; kandidaten krijgen één kalenderdag minder."""
+    if not source_deadline:
+        return "", ""
+    try:
+        source_date = date.fromisoformat(str(source_deadline))
+        return source_date.isoformat(), (source_date - timedelta(days=1)).isoformat()
+    except (ValueError, OverflowError):
+        return "", ""
+
+
+OFFER_DEADLINE = re.compile(
+    r"(?i)\b(?:aanbieddeadline|aanbiedingsdeadline|aanbieddatum|sollicitatiedeadline|deadline(?:\s+voor)?\s+aanbieden|uiterste\s+(?:aanbieddatum|reactiedatum|inschrijfdatum)|sluitingsdatum|reactiedeadline|deadline|reageren\s+(?:uiterlijk|voor|vóór))\b"
+)
+SOURCE_DATE = re.compile(r"(?<!\d)(?:\d{4}-\d{2}-\d{2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4})(?!\d)")
+
+
+def explicit_deadline(private):
+    """Read labelled dates from email and PDF text; conflicting dates need review."""
+    dates = set()
+    for line in (str(private.get("ai_source") or "") + "\n" +
+                 str(private.get("internal_source") or "")).splitlines():
+        label = OFFER_DEADLINE.search(line)
+        if not label:
+            continue
+        for match in SOURCE_DATE.finditer(line[label.end():]):
+            raw = match.group()
+            try:
+                if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw):
+                    parsed = date.fromisoformat(raw)
+                else:
+                    day, month, year = map(int, re.split(r"[-/.]", raw))
+                    parsed = date(year, month, day)
+            except ValueError:
+                continue
+            dates.add(parsed.isoformat())
+    return next(iter(dates)) if len(dates) == 1 else "", len(dates) > 1
 
 
 def generate_draft(db, draft_id, ai_extract, ai_error, automatic=False):
@@ -60,8 +100,21 @@ def generate_draft(db, draft_id, ai_extract, ai_error, automatic=False):
             warnings.append(contract_warning)
         if not extracted.get("functiegebied"):
             warnings.append("Geen passend functiegebied gevonden. Controleer of deze opdracht binnen de NAAF-specialisaties valt; kies geen willekeurige categorie.")
-        if re.search(r"deadline\s+(?:voor\s+)?aanbieden|uiterste\s+aanbieddatum", private.get("ai_source", ""), re.I):
-            warnings.append("De bron noemt een aanbieddeadline. Controleer of je een eerdere kandidaatdeadline nodig hebt.")
+        # De datum uit het platform is de brondeadline; nooit direct publiceren.
+        # We rekenen één kalenderdag af in Python, niet in de AI.
+        warnings = [w for w in warnings if not str(w).startswith((
+            "Interne aanbieddeadline:", "De bron noemt een aanbieddeadline.",
+            "Aanbieddeadline kon niet worden vastgesteld."
+        ))]
+        explicit, conflicting = explicit_deadline(private)
+        # Alleen een eenduidige, gelabelde datum uit de bron is automatisch beslissend.
+        original, candidate = candidate_deadline(explicit)
+        private["aanbieddeadline"] = original
+        extracted["sollicitatie_deadline"] = candidate
+        if original:
+            warnings.append(f"Interne aanbieddeadline: {original}. Sollicitatiedeadline voor kandidaten: {candidate} (één kalenderdag eerder).")
+        elif conflicting or result.get("sollicitatie_deadline") or OFFER_DEADLINE.search(str(private.get("ai_source") or "") + "\n" + str(private.get("internal_source") or "")):
+            warnings.append("Aanbieddeadline kon niet worden vastgesteld. Controleer de bron en vul een kandidaatdeadline in die één kalenderdag eerder ligt.")
         if not extracted.get("titel") or not extracted.get("eisen"):
             warnings.append("Onvolledige extractie; vul ontbrekende velden zelf in.")
         db.execute(
@@ -278,11 +331,25 @@ def register_workflow(
                     deadline = date.fromisoformat(fields["sollicitatie_deadline"])
                 except ValueError:
                     deadline = None
-                if deadline is None or deadline < date.today():
+                if deadline is None or deadline < datetime.now(ZoneInfo("Europe/Amsterdam")).date():
                     flash(
                         "Deadline moet een geldige toekomstige datum zijn.",
                         "admin-error",
                     )
+                    return redirect(url_for("workflow.draft", draft_id=draft_id))
+            explicit, conflicting = explicit_deadline(private)
+            original, latest_candidate = candidate_deadline(explicit or private.get("aanbieddeadline"))
+            if original and (not fields["sollicitatie_deadline"] or fields["sollicitatie_deadline"] > latest_candidate):
+                flash("De sollicitatiedeadline moet uiterlijk één kalenderdag vóór de interne aanbieddeadline liggen.", "admin-error")
+                return redirect(url_for("workflow.draft", draft_id=draft_id))
+            if original:
+                candidate_copy = "\n".join(
+                    [fields[k] for k in PUBLIC_TEXT if k != "sollicitatie_deadline"] +
+                    [v for k in PUBLIC_LISTS for v in fields[k]]
+                )
+                copy_deadline, copy_conflicting = explicit_deadline({"ai_source": candidate_copy})
+                if copy_deadline == original or copy_conflicting:
+                    flash("Verwijder de interne aanbieddeadline uit de openbare vacaturetekst. Gebruik alleen het kandidaatdeadlineveld.", "admin-error")
                     return redirect(url_for("workflow.draft", draft_id=draft_id))
             # Fail closed if obvious private content is in any candidate-facing text.
             if any(clean_source(fields[k])[1] for k in PUBLIC_TEXT) or any(
