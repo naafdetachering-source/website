@@ -2,11 +2,11 @@
 {% block title %}Opdrachten | naaf{% endblock %}
 {% block content %}
 
-  <section style="padding-top:64px;">
-    <div class="wrap">
-      <div class="section-head">
+  <section class="vacature-board">
+    <div class="wrap vacature-board-wrap">
+      <div class="vacature-board-intro">
         <h1>Openstaande opdrachten</h1>
-        <p>Actuele technische opdrachten in installatie- en elektrotechniek, industrie en onderhoud. Klik op een opdracht voor de volledige omschrijving en om te solliciteren.</p>
+        <p>Vind jouw volgende opdracht in installatie- en elektrotechniek, industrie en onderhoud.</p>
       </div>
 
       <!-- Het GET-formulier gebruikt vacature_filters.py; de URL bewaart gekozen filters. -->
@@ -53,7 +53,7 @@
             <button type="submit" class="btn btn-blue jobs-more-submit">Filters toepassen</button>
           </div>
         </details>
-        <div class="jobs-filter-footer"><span>Combineer meerdere filters voor een gerichte zoekopdracht.</span>{% if filters_actief %}<a href="{{ url_for('opdrachten_lijst') }}">Filters wissen</a>{% endif %}</div>
+        {% if filters_actief %}<div class="jobs-filter-footer"><a href="{{ url_for('opdrachten_lijst') }}">Filters wissen</a></div>{% endif %}
       </form>
 
       <div class="resultaat-balk">
@@ -65,15 +65,51 @@
       </div>
 
       {% if opdrachten %}
-        <div class="job-list">
-          {% for opdracht in opdrachten %}
-            {% include '_opdracht_rij.html' %}
-          {% endfor %}
+        <div class="vacature-browser" data-vacature-browser>
+          <div class="vacature-kaarten" aria-label="Gevonden opdrachten">
+            {% for opdracht in opdrachten %}
+              {% set actief = geselecteerd and opdracht.id == geselecteerd.id %}
+              <a class="vacature-kaart{{ ' is-geselecteerd' if actief else '' }}"
+                 href="{{ url_for('opdracht_detail', opdracht_id=opdracht.id) }}"
+                 data-vacature-id="{{ opdracht.id }}"
+                 data-preview-url="{{ url_for('opdrachten_lijst', **dict(filters, vacature=opdracht.id)) }}"
+                 {% if actief %}aria-current="true"{% endif %}>
+                <div class="vacature-kaart-top">
+                  <span class="vacature-kaart-sector">{{ opdracht.sector or 'Techniek' }}</span>
+                  {% if opdracht.deadline_info %}
+                    <span class="vacature-deadline deadline-{{ opdracht.deadline_info.kleur }}">
+                      {% if opdracht.deadline_info.dagen == 0 %}Sluit vandaag
+                      {% elif opdracht.deadline_info.dagen == 1 %}Nog 1 dag
+                      {% else %}Nog {{ opdracht.deadline_info.dagen }} dagen{% endif %}
+                    </span>
+                  {% endif %}
+                </div>
+                <h2>{{ opdracht.titel }}</h2>
+                {% if opdracht.locatie or opdracht.werkvorm %}
+                  <div class="vacature-kaart-locatie"><i class="fact-icon fact-pin" aria-hidden="true"></i>{{ opdracht.locatie or '' }}{% if opdracht.werkvorm %}{% if opdracht.locatie %} · {% endif %}{{ opdracht.werkvorm }}{% endif %}</div>
+                {% endif %}
+                <div class="vacature-kaart-facts">
+                  {% if opdracht.contractvorm %}<span class="vacature-contract">{{ opdracht.contractvorm }}</span>{% endif %}
+                  {% if opdracht.uren %}<span>{{ opdracht.uren }}</span>{% endif %}
+                  {% if opdracht.ervaringsniveau %}<span>{{ opdracht.ervaringsniveau }}</span>{% endif %}
+                  {% if opdracht.tarief_indicatie %}<span>{{ opdracht.tarief_indicatie|tarief_weergave }}</span>{% endif %}
+                </div>
+                {% if opdracht.samenvatting %}<p>{{ opdracht.samenvatting }}</p>{% endif %}
+                <span class="vacature-kaart-link">Bekijk opdracht <span aria-hidden="true">→</span></span>
+              </a>
+            {% endfor %}
+          </div>
+          <div class="vacature-board-detail" id="vacature-detail-paneel" data-selected-id="{{ geselecteerd.id }}" aria-label="Geselecteerde opdracht" tabindex="0">
+            {% with opdracht=geselecteerd, preview=true, board_preview=true %}
+              {% include '_vacaturetekst.html' %}
+            {% endwith %}
+          </div>
+          <span class="vacature-sr-only" role="status" data-preview-status></span>
         </div>
       {% elif filters_actief %}
-        <p style="color:var(--ink-soft);">Geen opdrachten gevonden met deze filters. <a href="{{ url_for('opdrachten_lijst') }}">Filters wissen</a> of <a href="#vacature-alert">stel een vacature-alert in</a>.</p>
+        <p class="vacature-empty">Geen opdrachten gevonden met deze filters. <a href="{{ url_for('opdrachten_lijst') }}">Filters wissen</a> of <a href="#vacature-alert">stel een vacature-alert in</a>.</p>
       {% else %}
-        <p style="color:var(--ink-soft);">Er staan op dit moment geen opdrachten open. <a href="{{ url_for('voor_professionals') }}">Meld je vrijblijvend aan als professional</a>, dan nemen we contact op zodra er een passende opdracht is.</p>
+        <p class="vacature-empty">Er staan op dit moment geen opdrachten open. <a href="{{ url_for('voor_professionals') }}">Meld je vrijblijvend aan als professional</a>, dan nemen we contact op zodra er een passende opdracht is.</p>
       {% endif %}
     </div>
   </section>
