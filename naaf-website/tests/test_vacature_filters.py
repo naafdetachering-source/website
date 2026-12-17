@@ -83,3 +83,42 @@ def test_vacaturepagina_met_gecombineerde_filters(monkeypatch, vacatures):
     assert b'name="locatie"' in response.data
     assert b"jobs-search-submit" in response.data
     assert b"jobs-more-submit" in response.data
+
+
+def test_vacature_preview_blijft_binnen_openbare_zoekresultaten(monkeypatch, vacatures):
+    monkeypatch.setenv("NAAF_SKIP_INIT", "1")
+    import app
+
+    vacatures[0].update(omschrijving="Alleen tekst van elektro.", notities="GEHEIME-NAF-TEST")
+    vacatures[1].update(omschrijving="Alleen tekst van onderhoud.", eisen_json='["VCA VOL"]')
+    monkeypatch.setattr(app, "get_db", lambda: None)
+    monkeypatch.setattr(app, "haal_actieve_opdrachten", lambda _db: vacatures)
+    client = app.app.test_client()
+
+    response = client.get("/opdrachten?vacature=2")
+    assert response.status_code == 200
+    assert b'data-selected-id="2"' in response.data
+    assert b"Alleen tekst van onderhoud." in response.data
+    assert b"Alleen tekst van elektro." not in response.data
+    assert b"GEHEIME-NAF-TEST" not in response.data
+    assert b"/opdrachten/2#solliciteren" in response.data
+
+    # Een ID buiten de filters mag geen andere vacature in het rechterpaneel openen.
+    response = client.get("/opdrachten?locatie=Haarlem&vacature=2")
+    assert response.status_code == 200
+    assert b'data-selected-id="3"' in response.data
+    assert b"Alleen tekst van onderhoud." not in response.data
+
+    response = client.get("/opdrachten?q=niet-bestaand&vacature=2")
+    assert response.status_code == 200
+    assert b'data-vacature-browser' not in response.data
+
+
+def test_preview_lijsten_legacy_data(monkeypatch):
+    monkeypatch.setenv("NAAF_SKIP_INIT", "1")
+    from app import vacature_preview_lijsten
+
+    assert vacature_preview_lijsten({"eisen_json": '{"fout": true}', "wensen_json": 'ongeldig',
+                                     "werkzaamheden_json": '["Montage", "", 4]'}) == {
+        "eisen": [], "wensen": [], "werkzaamheden": ["Montage"], "certificaten": [],
+    }
