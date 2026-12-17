@@ -55,9 +55,33 @@ def worker_status(db, worker, status):
     db.commit()
 
 
+def close_expired_jobs(db, today=None):
+    """Sluit alle geldige verlopen vacatures; behoud records en sollicitaties."""
+    today = today or amsterdam_today()
+    rows = db.execute(
+        "SELECT id,titel,sollicitatie_deadline FROM opdrachten WHERE actief AND sollicitatie_deadline IS NOT NULL AND sollicitatie_deadline <> ''"
+    ).fetchall()
+    for job in rows:
+        try:
+            deadline = date.fromisoformat(job["sollicitatie_deadline"])
+        except (ValueError, TypeError):
+            continue
+        if deadline >= today:
+            continue
+        # Controleer dezelfde datum bij UPDATE zodat een gelijktijdige verlenging wint.
+        closed = db.execute(
+            "UPDATE opdrachten SET actief=false WHERE id=%s AND actief AND sollicitatie_deadline=%s RETURNING id",
+            (job["id"], job["sollicitatie_deadline"]),
+        ).fetchone()
+        if closed:
+            notify(db, f"deadline:{job['id']}:{deadline}:verstreken", "deadline",
+                   "Vacature automatisch gesloten", job["titel"], job_id=job["id"])
+
+
 def refresh_notifications(db, today=None, functions=None):
     """Maak meldingen voor komende deadlines, op te volgen kandidaten en mogelijke matches."""
     today = today or amsterdam_today()
+    close_expired_jobs(db, today=today)
     # Alleen nog actieve vacatures, ook als deadline onjuist of niet ingevuld is.
     jobs = db.execute(
         "SELECT * FROM opdrachten WHERE actief ORDER BY id DESC LIMIT 200"
