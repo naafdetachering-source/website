@@ -1,6 +1,6 @@
 """Flask admin-only vacancy intake, review, reply drafts and candidate preferences."""
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from email.utils import parseaddr
 import json
 import re
@@ -23,6 +23,17 @@ from security import safe_original
 
 def is_test_subject(subject):
     return str(subject or "").strip().upper().startswith("[NAAF TEST")
+
+
+def candidate_deadline(source_deadline):
+    """Platformdeadline blijft intern; kandidaten krijgen één kalenderdag minder."""
+    if not source_deadline:
+        return "", ""
+    try:
+        source_date = date.fromisoformat(str(source_deadline))
+        return source_date.isoformat(), (source_date - timedelta(days=1)).isoformat()
+    except (ValueError, OverflowError):
+        return "", ""
 
 
 def generate_draft(db, draft_id, ai_extract, ai_error, automatic=False):
@@ -60,8 +71,19 @@ def generate_draft(db, draft_id, ai_extract, ai_error, automatic=False):
             warnings.append(contract_warning)
         if not extracted.get("functiegebied"):
             warnings.append("Geen passend functiegebied gevonden. Controleer of deze opdracht binnen de NAAF-specialisaties valt; kies geen willekeurige categorie.")
-        if re.search(r"deadline\s+(?:voor\s+)?aanbieden|uiterste\s+aanbieddatum", private.get("ai_source", ""), re.I):
-            warnings.append("De bron noemt een aanbieddeadline. Controleer of je een eerdere kandidaatdeadline nodig hebt.")
+        # De datum uit het platform is de brondeadline; nooit direct publiceren.
+        # We rekenen één kalenderdag af in Python, niet in de AI.
+        warnings = [w for w in warnings if not str(w).startswith((
+            "Interne aanbieddeadline:", "De bron noemt een aanbieddeadline.",
+            "Aanbieddeadline kon niet worden vastgesteld."
+        ))]
+        original, candidate = candidate_deadline(extracted.get("sollicitatie_deadline"))
+        private["aanbieddeadline"] = original
+        extracted["sollicitatie_deadline"] = candidate
+        if original:
+            warnings.append(f"Interne aanbieddeadline: {original}. Sollicitatiedeadline voor kandidaten: {candidate} (één kalenderdag eerder).")
+        elif result.get("sollicitatie_deadline") or re.search(r"deadline|aanbieddatum|sluitingsdatum", private.get("ai_source", ""), re.I):
+            warnings.append("Aanbieddeadline kon niet worden vastgesteld. Controleer de bron en vul een kandidaatdeadline in die één kalenderdag eerder ligt.")
         if not extracted.get("titel") or not extracted.get("eisen"):
             warnings.append("Onvolledige extractie; vul ontbrekende velden zelf in.")
         db.execute(
@@ -284,6 +306,10 @@ def register_workflow(
                         "admin-error",
                     )
                     return redirect(url_for("workflow.draft", draft_id=draft_id))
+            original, latest_candidate = candidate_deadline(private.get("aanbieddeadline"))
+            if original and (not fields["sollicitatie_deadline"] or fields["sollicitatie_deadline"] > latest_candidate):
+                flash("De sollicitatiedeadline moet uiterlijk één kalenderdag vóór de interne aanbieddeadline liggen.", "admin-error")
+                return redirect(url_for("workflow.draft", draft_id=draft_id))
             # Fail closed if obvious private content is in any candidate-facing text.
             if any(clean_source(fields[k])[1] for k in PUBLIC_TEXT) or any(
                 clean_source(v)[1] for k in PUBLIC_LISTS for v in fields[k]
