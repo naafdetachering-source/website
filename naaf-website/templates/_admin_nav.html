@@ -1,12 +1,32 @@
-<div class="admin-subnav">
-  <a href="{{ url_for('admin_account') }}" class="{{ 'active' if request.endpoint == 'admin_account' }}">Dashboard</a>
-  <a href="{{ url_for('workflow.inbox') }}" class="{{ 'active' if request.endpoint in ['workflow.inbox','workflow.draft'] }}">Vacature-inbox</a>
-  <a href="{{ url_for('workflow.hotlist') }}" class="{{ 'active' if request.endpoint == 'workflow.hotlist' }}">Hotlist</a>
-  <a href="{{ url_for('ops.notifications') }}" class="{{ 'active' if request.endpoint == 'ops.notifications' }}">Meldingen</a>
-  <a href="{{ url_for('ops.crm') }}" class="{{ 'active' if request.endpoint in ['ops.crm','ops.crm_detail'] }}">CRM</a>
-  <a href="{{ url_for('ops.system') }}">Systeem</a>
-  <a href="{{ url_for('admin_dashboard') }}" class="{{ 'active' if request.endpoint == 'admin_dashboard' }}">Opdrachten</a>
-  <a href="{{ url_for('admin_aanvragen') }}" class="{{ 'active' if request.endpoint == 'admin_aanvragen' }}">Aanvragen (bedrijven)</a>
-  <a href="{{ url_for('admin_professionals') }}" class="{{ 'active' if request.endpoint == 'admin_professionals' }}">Professionals</a>
-  <a href="{{ url_for('admin_logout') }}" class="admin-subnav-logout">Uitloggen</a>
-</div>
+{% set ep = request.endpoint or '' %}
+{% set t = nav_tellers if nav_tellers is defined else {} %}
+<aside class="admin-sidebar" aria-label="Beheer">
+  <a href="{{ url_for('admin_account') }}" class="sb-link sb-home {{ 'active' if ep == 'admin_account' }}">Dashboard</a>
+
+  <div class="sb-group">
+    <div class="sb-label">Binnenkomend</div>
+    <a href="{{ url_for('workflow.inbox') }}" class="sb-link {{ 'active' if ep in ['workflow.inbox','workflow.draft'] }}">Vacature-inbox{% if t.inbox %}<span class="sb-count">{{ t.inbox }}</span>{% endif %}</a>
+    <a href="{{ url_for('admin_aanvragen') }}" class="sb-link {{ 'active' if ep == 'admin_aanvragen' }}">Bedrijfsaanvragen{% if t.aanvragen %}<span class="sb-count">{{ t.aanvragen }}</span>{% endif %}</a>
+    <a href="{{ url_for('ops.notifications') }}" class="sb-link {{ 'active' if ep == 'ops.notifications' }}">Meldingen{% if t.meldingen %}<span class="sb-count">{{ t.meldingen }}</span>{% endif %}</a>
+  </div>
+
+  <div class="sb-group">
+    <div class="sb-label">Opdrachten</div>
+    <a href="{{ url_for('admin_dashboard') }}" class="sb-link {{ 'active' if ep in ['admin_dashboard','admin_sollicitaties','workflow.matching','admin_opdracht_wijzigen'] }}">Opdrachten &amp; sollicitaties{% if t.sollicitaties %}<span class="sb-count">{{ t.sollicitaties }}</span>{% endif %}</a>
+    <a href="{{ url_for('admin_opdracht_nieuw') }}" class="sb-link {{ 'active' if ep == 'admin_opdracht_nieuw' }}">Nieuwe opdracht</a>
+  </div>
+
+  <div class="sb-group">
+    <div class="sb-label">Kandidaten</div>
+    <a href="{{ url_for('ops.crm') }}" class="sb-link {{ 'active' if ep in ['ops.crm','ops.crm_detail'] }}">Kandidaten-CRM</a>
+    <a href="{{ url_for('workflow.hotlist') }}" class="sb-link {{ 'active' if ep == 'workflow.hotlist' }}">Hotlist</a>
+    <a href="{{ url_for('admin_professionals') }}" class="sb-link {{ 'active' if ep in ['admin_professionals','admin_professional_detail'] }}">Professionals</a>
+  </div>
+
+  <div class="sb-group sb-bottom">
+    <a href="{{ url_for('ops.system') }}" class="sb-link {{ 'active' if ep == 'ops.system' }}">Systeemstatus</a>
+    <a href="{{ url_for('admin_ict_opruimen') }}" class="sb-link sb-small {{ 'active' if ep == 'admin_ict_opruimen' }}">Oude ICT-opdrachten</a>
+    <a href="{{ url_for('index') }}" class="sb-link sb-small">Naar website</a>
+    <a href="{{ url_for('admin_logout') }}" class="sb-link sb-small">Uitloggen</a>
+  </div>
+</aside>

@@ -995,6 +995,30 @@ def tarief_weergave(waarde):
 
 
 @app.context_processor
+def admin_nav_tellers():
+    """Aantallen naast de menu-items in de beheer-zijbalk (alleen op /admin)."""
+    if not session.get("is_admin") or not request.path.startswith("/admin"):
+        return {}
+    try:
+        db = get_db()
+        tellers = {}
+        for sleutel, sql in (
+            ("inbox", "SELECT COUNT(*) AS n FROM naaf_job_drafts WHERE status IN ('concept','review')"),
+            ("meldingen", "SELECT COUNT(*) AS n FROM naaf_notifications WHERE read_at IS NULL"),
+            ("sollicitaties", "SELECT COUNT(*) AS n FROM sollicitaties WHERE status = 'in behandeling'"),
+            ("aanvragen", "SELECT COUNT(*) AS n FROM bedrijf_aanvragen"),
+        ):
+            tellers[sleutel] = db.execute(sql).fetchone()["n"]
+        return {"nav_tellers": tellers}
+    except Exception:
+        try:
+            get_db().rollback()
+        except Exception:
+            pass
+        return {"nav_tellers": {}}
+
+
+@app.context_processor
 def bedrijfsgegevens():
     return {
         "hero_foto": next(
@@ -2185,19 +2209,48 @@ def admin_account():
     alle_opdrachten = [
         o
         for o in db.execute(
-            "SELECT actief, sollicitatie_deadline, functiegebied FROM opdrachten"
+            "SELECT id, titel, locatie, actief, sollicitatie_deadline, functiegebied "
+            "FROM opdrachten ORDER BY id DESC"
         ).fetchall()
         if o["functiegebied"] in FUNCTIES
     ]
-    totaal_open = sum(1 for o in alle_opdrachten if o["actief"])
-    deadlines_bijna = sum(
-        1
-        for o in alle_opdrachten
-        if o["actief"]
-        and bereken_deadline_info(o["sollicitatie_deadline"])
-        and bereken_deadline_info(o["sollicitatie_deadline"])["kleur"]
-        in ("rood", "oranje")
+    actieve = []
+    for rij in alle_opdrachten:
+        if not rij["actief"]:
+            continue
+        o = dict(rij)
+        o["deadline_info"] = bereken_deadline_info(o.get("sollicitatie_deadline"))
+        actieve.append(o)
+    totaal_open = len(actieve)
+    deadlines_verstreken = sum(
+        1 for o in actieve if o["deadline_info"] and o["deadline_info"]["verstreken"]
     )
+    deadlines_week = sum(
+        1
+        for o in actieve
+        if o["deadline_info"] and 0 <= o["deadline_info"]["dagen"] <= 7
+    )
+
+    # Lopende opdrachten: eerst de kortste deadline, daarna zonder deadline.
+    lopende_opdrachten = sorted(
+        actieve,
+        key=lambda o: (
+            o["deadline_info"] is None,
+            o["deadline_info"]["dagen"] if o["deadline_info"] else 0,
+        ),
+    )[:5]
+    if lopende_opdrachten:
+        tellingen = {
+            r["opdracht_id"]: r["n"]
+            for r in db.execute(
+                "SELECT opdracht_id, COUNT(*) AS n FROM sollicitaties "
+                "WHERE opdracht_id = ANY(%s) GROUP BY opdracht_id",
+                ([o["id"] for o in lopende_opdrachten],),
+            ).fetchall()
+        }
+        for o in lopende_opdrachten:
+            o["aantal_sollicitaties"] = tellingen.get(o["id"], 0)
+
     totaal_in_behandeling = db.execute(
         "SELECT COUNT(*) AS n FROM sollicitaties WHERE status = 'in behandeling'"
     ).fetchone()["n"]
@@ -2224,6 +2277,21 @@ def admin_account():
     unread_count = db.execute(
         "SELECT COUNT(*) AS n FROM naaf_notifications WHERE read_at IS NULL"
     ).fetchone()["n"]
+
+    from zoneinfo import ZoneInfo
+
+    nu = datetime.now(ZoneInfo("Europe/Amsterdam"))
+    dagen = ["Maandag", "Dinsdag", "Woensdag", "Donderdag", "Vrijdag", "Zaterdag", "Zondag"]
+    maanden = ["januari", "februari", "maart", "april", "mei", "juni", "juli",
+               "augustus", "september", "oktober", "november", "december"]
+    vandaag_tekst = f"{dagen[nu.weekday()]} {nu.day} {maanden[nu.month - 1]}"
+    if nu.hour < 12:
+        begroeting = "Goedemorgen"
+    elif nu.hour < 18:
+        begroeting = "Goedemiddag"
+    else:
+        begroeting = "Goedenavond"
+
     return render_template(
         "admin_account.html",
         unread_count=unread_count,
@@ -2233,7 +2301,11 @@ def admin_account():
         totaal_open=totaal_open,
         totaal_in_behandeling=totaal_in_behandeling,
         nieuwe_professionals=nieuwe_professionals,
-        deadlines_bijna=deadlines_bijna,
+        deadlines_week=deadlines_week,
+        deadlines_verstreken=deadlines_verstreken,
+        lopende_opdrachten=lopende_opdrachten,
+        vandaag_tekst=vandaag_tekst,
+        begroeting=begroeting,
     )
 
 

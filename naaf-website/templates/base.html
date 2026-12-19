@@ -7,9 +7,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=7">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=8">
 </head>
-<body>
+{% set beheer = session.is_admin and request.path.startswith('/admin') %}
+<body{% if beheer %} class="is-beheer"{% endif %}>
 
 <header class="site">
   <div class="wrap nav">
@@ -21,6 +22,7 @@
       </svg>
       <span class="brand-name">naaf</span>
     </a>
+    {% if not beheer %}
     <nav class="links" id="site-nav">
       <a href="{{ url_for('opdrachten_lijst') }}">Opdrachten</a>
       <div class="nav-group">
@@ -67,6 +69,11 @@
     <button class="menu-toggle" type="button" aria-label="Menu openen" aria-expanded="false" aria-controls="site-nav">
       <span></span><span></span><span></span>
     </button>
+    {% else %}
+    <div class="nav-cta">
+      <a href="{{ url_for('index') }}" class="subtle-link">Naar website</a>
+    </div>
+    {% endif %}
   </div>
 </header>
 
@@ -83,6 +90,7 @@
   {% block content %}{% endblock %}
 </main>
 
+{% if not beheer %}
 <footer class="site">
   <div class="wrap">
     <div class="footer-grid">
@@ -137,6 +145,7 @@
     </div>
   </div>
 </footer>
+{% endif %}
 
 <script src="{{ url_for('static', filename='script.js') }}?v=3"></script>
 </body>

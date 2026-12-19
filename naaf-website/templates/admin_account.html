@@ -1,17 +1,73 @@
 {% extends "base.html" %}
-{% block title %}Dashboard | NAAF beheer{% endblock %}
+{% block title %}Dashboard | naaf beheer{% endblock %}
 {% block content %}<section class="workflow-section"><div class="wrap">{% include "_admin_nav.html" %}{% include "_workflow_flashes.html" %}
-<div class="section-head"><h2>Jouw NAAF-dashboard</h2><p>Werk vanuit één overzicht: beoordeel nieuwe vacatures, bekijk deadlines en vind direct beschikbare professionals.</p></div>
-<div class="workflow-kpis">
-{% for n,label,endpoint in [(unread_count,'Nieuwe meldingen','ops.notifications'),(inbox_count,'Concepten te beoordelen','workflow.inbox'),(hotlist_count,'Hotlist bevestigd','workflow.hotlist'),(totaal_open,'Open opdrachten','admin_dashboard'),(deadlines_bijna,'Deadlines binnen 7 dagen / verstreken','admin_dashboard'),(totaal_in_behandeling,'Sollicitaties in behandeling','admin_dashboard'),(nieuwe_professionals,'Nieuwe professionals deze week','admin_professionals'),(company_count,'Bedrijfsaanvragen','admin_aanvragen')] %}<a class="account-link-card" href="{{ url_for(endpoint) }}"><span class="glance-number">{{ n }}</span><p>{{ label }}</p></a>{% endfor %}</div>
-<h3 style="margin:24px 0 12px">Dagelijkse acties</h3><div class="account-links">
-<a class="account-link-card" href="{{ url_for('ops.crm') }}"><h3>Kandidaten-CRM</h3><p>Contactgeschiedenis, fase en opvolgdatum.</p></a>
-<a class="account-link-card" href="{{ url_for('ops.notifications') }}"><h3>Meldingen</h3><p>Deadlines en passende kandidaten.</p></a>
-<a class="account-link-card" href="{{ url_for('ops.system') }}"><h3>Systeemstatus</h3><p>Inbox, AI, e-mail, back-ups en beveiliging.</p></a>
-<a class="account-link-card" href="{{ url_for('workflow.inbox') }}"><h3>Vacature-inbox & AI-assistent</h3><p>Lees bronmails, controleer concepten en beantwoord berichten.</p></a>
-<a class="account-link-card" href="{{ url_for('workflow.hotlist') }}"><h3>Hotlist & matching</h3><p>Beheer directe beschikbaarheid en werkvoorkeuren. Open een opdracht voor de top 4.</p></a>
-<a class="account-link-card" href="{{ url_for('admin_dashboard') }}"><h3>Opdrachten</h3><p>Beheer actieve vacatures, deadlines en kandidaten.</p></a>
-<a class="account-link-card" href="{{ url_for('admin_professionals') }}"><h3>Professionals</h3><p>Intakes, profielen, voorkeuren en cv’s.</p></a>
-<a class="account-link-card" href="{{ url_for('admin_aanvragen') }}"><h3>Bedrijfsaanvragen</h3><p>Bekijk nieuwe aanvragen.</p></a>
-<a class="account-link-card" href="{{ url_for('admin_ict_opruimen') }}"><h3>Oude ICT-opdrachten archiveren</h3><p>Offline zetten zonder sollicitaties of profielen te verwijderen.</p></a>
-</div></div></section>{% endblock %}
+
+<header class="db-head">
+  <div>
+    <p class="db-date">{{ vandaag_tekst }}</p>
+    <h1>{{ begroeting }}</h1>
+  </div>
+  <a class="btn btn-blue" href="{{ url_for('admin_opdracht_nieuw') }}">+ Nieuwe opdracht</a>
+</header>
+
+{% set taken = [
+  (inbox_count, 'AI-concepten beoordelen', 'Vacature-inbox · reacties staan klaar om te controleren', 'Beoordelen', url_for('workflow.inbox')),
+  (totaal_in_behandeling, 'Sollicitaties afhandelen', 'Opdrachten · wachten op jouw beslissing', 'Openen', url_for('admin_dashboard')),
+  (company_count, 'Bedrijfsaanvragen beantwoorden', 'Bedrijfsaanvragen · nieuwe aanvragen van opdrachtgevers', 'Bekijken', url_for('admin_aanvragen')),
+  (unread_count, 'Meldingen doorlopen', 'Meldingen · deadlines en passende kandidaten', 'Bekijken', url_for('ops.notifications')),
+] %}
+{% set open_taken = taken | selectattr(0) | list %}
+
+<section class="db-card db-todo" aria-labelledby="todo-h">
+  <div class="db-card-head">
+    <h2 id="todo-h">Vandaag te doen {% if open_taken %}<span class="db-muted">{{ open_taken | sum(attribute=0) }} open punten</span>{% endif %}</h2>
+    {% if deadlines_verstreken %}
+      <a class="db-alert" href="{{ url_for('admin_dashboard') }}">{{ deadlines_verstreken }} verlopen deadline{{ 's' if deadlines_verstreken != 1 }}</a>
+    {% else %}
+      <span class="db-ok">Geen verlopen deadlines</span>
+    {% endif %}
+  </div>
+  {% for n, titel, sub, knop, link in open_taken %}
+    <a class="db-todo-row" href="{{ link }}">
+      <span class="db-badge">{{ n }}</span>
+      <span class="db-todo-text"><strong>{{ titel }}</strong><span>{{ sub }}</span></span>
+      <span class="db-todo-cta">{{ knop }} &rarr;</span>
+    </a>
+  {% else %}
+    <p class="db-empty">Alles is bijgewerkt. Er staat niets voor je klaar.</p>
+  {% endfor %}
+</section>
+
+<section class="db-section" aria-labelledby="kpi-h">
+  <h2 id="kpi-h">In één oogopslag</h2>
+  <div class="db-kpis">
+    <a class="db-kpi" href="{{ url_for('admin_dashboard') }}"><span class="db-kpi-label">Open opdrachten</span><span class="db-kpi-num">{{ totaal_open }}</span><span class="db-kpi-link">Naar opdrachten &rarr;</span></a>
+    <a class="db-kpi" href="{{ url_for('admin_dashboard') }}"><span class="db-kpi-label">Deadlines komende 7 dagen</span><span class="db-kpi-num">{{ deadlines_week }}</span><span class="db-kpi-sub {{ 'db-red' if deadlines_verstreken }}">{{ deadlines_verstreken }} verlopen</span></a>
+    <a class="db-kpi" href="{{ url_for('workflow.hotlist') }}"><span class="db-kpi-label">Hotlist direct beschikbaar</span><span class="db-kpi-num">{{ hotlist_count }}</span><span class="db-kpi-link">Naar hotlist &rarr;</span></a>
+    <a class="db-kpi" href="{{ url_for('admin_professionals') }}"><span class="db-kpi-label">Nieuwe professionals</span><span class="db-kpi-num">{{ nieuwe_professionals }}</span><span class="db-kpi-sub">afgelopen 7 dagen</span></a>
+  </div>
+</section>
+
+<section class="db-card" aria-labelledby="opd-h">
+  <div class="db-card-head">
+    <h2 id="opd-h">Lopende opdrachten</h2>
+    <a href="{{ url_for('admin_dashboard') }}" class="db-link">Alle opdrachten &rarr;</a>
+  </div>
+  {% for o in lopende_opdrachten %}
+    <div class="db-opd">
+      <div class="db-opd-text">
+        <strong>{{ o.titel }}</strong>
+        <span>{{ o.locatie or 'Locatie onbekend' }}{% if o.deadline_info %} · deadline {{ o.sollicitatie_deadline }}{% endif %} · {{ o.aantal_sollicitaties }} sollicitatie{{ 's' if o.aantal_sollicitaties != 1 }}</span>
+      </div>
+      {% if o.deadline_info and o.deadline_info.verstreken %}<span class="db-pill db-pill-red">Verlopen</span>
+      {% elif o.deadline_info and o.deadline_info.dagen <= 7 %}<span class="db-pill db-pill-amber">Nog {{ o.deadline_info.dagen }} dag{{ 'en' if o.deadline_info.dagen != 1 }}</span>
+      {% else %}<span class="db-pill">Open</span>{% endif %}
+      <a class="db-btn-ghost" href="{{ url_for('admin_sollicitaties', opdracht_id=o.id) }}">Sollicitaties</a>
+      <a class="db-btn-ghost" href="{{ url_for('workflow.matching', opdracht_id=o.id) }}">Top 4 matches</a>
+    </div>
+  {% else %}
+    <p class="db-empty">Er zijn geen open opdrachten. <a href="{{ url_for('admin_opdracht_nieuw') }}">Plaats een nieuwe opdracht</a>.</p>
+  {% endfor %}
+</section>
+
+</div></section>{% endblock %}
