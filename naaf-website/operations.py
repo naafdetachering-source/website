@@ -307,29 +307,122 @@ def register_operations(app, *, get_db, admin_required, admin_email, functions):
                 groups.append((title, [(r, compare(job, r, direct)) for r in rows], direct))
         return render_template("admin_compare_profiles.html", jobs=jobs, job=job, groups=groups)
 
+    def _siblings_sql(row):
+        """Zelfde soort melding over hetzelfde concept/opdracht/kandidaat telt als één."""
+        if not (row["draft_id"] or row["opdracht_id"] or row["professional_id"]):
+            return "id=%s", (row["id"],)
+        return (
+            "kind=%s AND draft_id IS NOT DISTINCT FROM %s AND opdracht_id IS NOT DISTINCT FROM %s "
+            "AND professional_id IS NOT DISTINCT FROM %s",
+            (row["kind"], row["draft_id"], row["opdracht_id"], row["professional_id"]),
+        )
+
+    def _mark_read(db, identifier):
+        row = db.execute(
+            "SELECT id,kind,draft_id,opdracht_id,professional_id FROM naaf_notifications WHERE id=%s",
+            (identifier,),
+        ).fetchone()
+        if not row:
+            return None
+        where, params = _siblings_sql(row)
+        db.execute(
+            f"UPDATE naaf_notifications SET read_at=now() WHERE read_at IS NULL AND {where}",
+            params,
+        )
+        db.commit()
+        return row
+
+    def _target_url(row):
+        if row["draft_id"]:
+            return url_for("workflow.draft", draft_id=row["draft_id"])
+        if row["kind"] == "followup" and row["professional_id"]:
+            return url_for("ops.crm_detail", professional_id=row["professional_id"])
+        if row["opdracht_id"]:
+            return url_for("workflow.matching", opdracht_id=row["opdracht_id"])
+        if row["professional_id"]:
+            return url_for("ops.crm_detail", professional_id=row["professional_id"])
+        if row["kind"] == "inbox":
+            return url_for("workflow.inbox")
+        if row["kind"] == "worker":
+            return url_for("ops.system")
+        return url_for("ops.notifications")
+
+    def _ago(moment):
+        if not moment:
+            return ""
+        seconds = (datetime.now(moment.tzinfo) - moment).total_seconds()
+        if seconds < 3600:
+            return f"{max(1, int(seconds // 60))} min geleden"
+        if seconds < 86400:
+            return f"{int(seconds // 3600)} uur geleden"
+        days = int(seconds // 86400)
+        return "gisteren" if days == 1 else f"{days} dagen geleden"
+
+    NOTIFICATION_GROUPS = (
+        ("deadline", "Deadlines opdrachten"),
+        ("inbox", "Concepten en inbox"),
+        ("match", "Mogelijke matches"),
+        ("followup", "Kandidaten opvolgen"),
+        ("worker", "Systeem"),
+    )
+
     @bp.route("/meldingen", methods=["GET", "POST"])
     @admin_required
     def notifications():
         db = get_db()
         if request.method == "POST":
-            if request.form.get("action") == "refresh":
+            action = request.form.get("action", "read")
+            if action == "refresh":
                 refresh_notifications(db, functions=functions)
+            elif action == "read_all":
+                kind = request.form.get("kind") or None
+                db.execute(
+                    "UPDATE naaf_notifications SET read_at=now() WHERE read_at IS NULL"
+                    + (" AND kind=%s" if kind else ""),
+                    (kind,) if kind else (),
+                )
+                db.commit()
             else:
                 try:
                     identifier = uuid.UUID(request.form.get("id", ""))
                 except ValueError:
                     abort(400)
-                db.execute(
-                    "UPDATE naaf_notifications SET read_at=coalesce(read_at,now()) WHERE id=%s",
-                    (identifier,),
-                )
-                db.commit()
+                _mark_read(db, identifier)
             return redirect(url_for("ops.notifications"))
         refresh_notifications(db, functions=functions)
-        rows = db.execute(
-            "SELECT * FROM naaf_notifications ORDER BY read_at IS NOT NULL,created_at DESC LIMIT 150"
+        unread = db.execute(
+            "SELECT * FROM naaf_notifications WHERE read_at IS NULL ORDER BY created_at DESC LIMIT 300"
         ).fetchall()
-        return render_template("admin_notifications.html", notifications=rows)
+        recent_read = db.execute(
+            "SELECT * FROM naaf_notifications WHERE read_at IS NOT NULL ORDER BY read_at DESC LIMIT 20"
+        ).fetchall()
+        seen, groups = set(), {kind: [] for kind, _ in NOTIFICATION_GROUPS}
+        for n in unread:
+            key = (n["kind"], n["draft_id"], n["opdracht_id"], n["professional_id"])
+            if any(key[1:]):
+                if key in seen:
+                    continue
+                seen.add(key)
+            groups.setdefault(n["kind"], []).append({**n, "ago": _ago(n["created_at"])})
+        sections = [
+            (kind, label, groups[kind]) for kind, label in NOTIFICATION_GROUPS if groups.get(kind)
+        ]
+        return render_template(
+            "admin_notifications.html",
+            sections=sections,
+            unread_total=sum(len(items) for _, _, items in sections),
+            recent_read=[{**n, "ago": _ago(n["read_at"])} for n in recent_read],
+        )
+
+    @bp.get("/meldingen/<uuid:notification_id>/open")
+    @admin_required
+    def open_notification(notification_id):
+        """Eén klik: melding afvinken en meteen naar het juiste scherm."""
+        db = get_db()
+        row = _mark_read(db, notification_id)
+        if not row:
+            return redirect(url_for("ops.notifications"))
+        return redirect(_target_url(row))
 
     @bp.route("/systeem")
     @admin_required

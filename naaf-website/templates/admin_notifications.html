@@ -1,4 +1,56 @@
-{% extends "base.html" %}{% block title %}Meldingen | NAAF{% endblock %}{% block content %}
-<section class="workflow-section"><div class="wrap">{% include '_admin_nav.html' %}{% include '_workflow_flashes.html' %}<div class="section-head"><h2>Jouw werkvoorraad</h2><p>Deadlines, mogelijke matches, AI-fouten en kandidaatopvolging. Alleen zichtbaar voor beheer.</p><a class="btn btn-outline" href="{{ url_for('ops.compare_profiles') }}">Sollicitaties en inschrijvingen vergelijken</a></div>
-<div class="workflow-panel">{% for n in notifications %}<div class="workflow-item"><div><strong>{{ n.title }}</strong> · {{ 'Gelezen' if n.read_at else 'Nieuw' }}<p>{{ n.detail }}</p>{% if n.opdracht_id %}<a href="{{ url_for('workflow.matching',opdracht_id=n.opdracht_id) }}">Opdracht/matching</a>{% endif %} {% if n.professional_id %}<a href="{{ url_for('ops.crm_detail',professional_id=n.professional_id) }}">Kandidaat</a>{% endif %} {% if n.draft_id %}<a href="{{ url_for('workflow.draft',draft_id=n.draft_id) }}">Concept openen</a>{% elif n.kind=='inbox' %}<a href="{{ url_for('workflow.inbox') }}">Inbox openen</a>{% endif %}</div>{% if not n.read_at %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ n.id }}"><button class="btn btn-outline">Gelezen</button></form>{% endif %}</div><hr>{% else %}<p>Je bent bij. Geen meldingen.</p>{% endfor %}</div></div></section>{% endblock %}
+{% extends "base.html" %}{% block title %}Meldingen | naaf beheer{% endblock %}{% block content %}
+<section class="workflow-section"><div class="wrap">{% include '_admin_nav.html' %}{% include '_workflow_flashes.html' %}
 
+<header class="db-head">
+  <div>
+    <h1>Meldingen</h1>
+    <p class="db-date">{% if unread_total %}{{ unread_total }} nieuw · klik op een melding om hem te openen, hij wordt dan vanzelf afgevinkt{% else %}Je bent helemaal bij{% endif %}</p>
+  </div>
+  <div class="mld-head-actions">
+    <a class="db-link" href="{{ url_for('ops.compare_profiles') }}">Sollicitaties vergelijken</a>
+    {% if unread_total %}
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="read_all"><button class="btn btn-outline">Alles afvinken</button></form>
+    {% endif %}
+  </div>
+</header>
+
+{% for kind, label, items in sections %}
+<section class="db-card" aria-labelledby="mld-{{ kind }}">
+  <div class="db-card-head">
+    <h2 id="mld-{{ kind }}">{{ label }} <span class="db-muted">{{ items|length }}</span></h2>
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="read_all"><input type="hidden" name="kind" value="{{ kind }}"><button class="mld-textbtn">Groep afvinken</button></form>
+  </div>
+  {% for n in items %}
+  <div class="mld-row">
+    <a class="mld-main" href="{{ url_for('ops.open_notification', notification_id=n.id) }}">
+      <span class="mld-dot mld-{{ kind }}{% if 'verstreken' in n.title|lower %} mld-urgent{% endif %}" aria-hidden="true"></span>
+      <span class="mld-text">
+        <strong>{{ n.title }}</strong>
+        <span>{{ n.detail }}</span>
+      </span>
+      <span class="mld-ago">{{ n.ago }}</span>
+    </a>
+    {% if kind == 'match' and n.professional_id %}<a class="mld-side" href="{{ url_for('ops.crm_detail', professional_id=n.professional_id) }}">Kandidaat</a>{% endif %}
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ n.id }}">
+      <button class="mld-check" aria-label="Afvinken zonder openen" title="Afvinken"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></button>
+    </form>
+  </div>
+  {% endfor %}
+</section>
+{% else %}
+<section class="db-card"><p class="db-empty" style="border-top:0">Geen nieuwe meldingen. Nieuwe deadlines, concepten en matches verschijnen hier vanzelf.</p></section>
+{% endfor %}
+
+{% if recent_read %}
+<details class="db-card mld-read">
+  <summary>Eerder afgevinkt <span class="db-muted">laatste {{ recent_read|length }}</span></summary>
+  {% for n in recent_read %}
+  <a class="mld-main mld-done" href="{{ url_for('ops.open_notification', notification_id=n.id) }}">
+    <span class="mld-text"><strong>{{ n.title }}</strong><span>{{ n.detail }}</span></span>
+    <span class="mld-ago">{{ n.ago }}</span>
+  </a>
+  {% endfor %}
+</details>
+{% endif %}
+
+</div></section>{% endblock %}
