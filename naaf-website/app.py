@@ -148,15 +148,19 @@ SECTOREN = {
         "kort": "Technisch personeel voor ontwerp, voorbereiding, uitvoering en service van installaties.",
         "intro": "Van werkvoorbereiding en calculatie tot montage en service: naaf zoekt technische professionals voor installatiebedrijven, adviesbureaus en bouwgerelateerde organisaties.",
         "functies": [
-            "Werkvoorbereider",
-            "Calculator",
-            "Technisch tekenaar",
+            "Werkvoorbereider elektrotechniek",
+            "Werkvoorbereider werktuigbouwkunde",
+            "Calculator elektrotechniek",
+            "Calculator werktuigbouwkunde",
+            "Technisch tekenaar elektrotechniek",
+            "Technisch tekenaar werktuigbouwkunde",
+            "BIM-modelleur elektrotechniek",
+            "BIM-modelleur werktuigbouwkunde",
             "Serviceplanner",
             "Elektromonteur",
             "Installatiemonteur",
             "Servicemonteur",
             "Electrical engineer",
-            "BIM-modelleur",
             "Technisch projectcoördinator",
         ],
     },
@@ -546,6 +550,17 @@ def init_db():
             db.execute(
                 "INSERT INTO naaf_schema_migrations(version) VALUES (%s)", ("005",)
             )
+        if not db.execute(
+            "SELECT 1 FROM naaf_schema_migrations WHERE version=%s", ("006",)
+        ).fetchone():
+            db.execute(
+                (
+                    Path(__file__).parent / "migrations" / "006_functies_discipline.sql"
+                ).read_text()
+            )
+            db.execute(
+                "INSERT INTO naaf_schema_migrations(version) VALUES (%s)", ("006",)
+            )
         if private_files.enabled():
             private_files.initialize(db)
         commit_db(db)
@@ -562,7 +577,7 @@ def voorbeeld_opdrachten():
             "titel": "Werkvoorbereider Elektrotechniek utiliteitsbouw",
             "tarief_uur": 62,
             "uren_min": 36,
-            "functiegebied": "Werkvoorbereider",
+            "functiegebied": "Werkvoorbereider elektrotechniek",
             "locatie": "Utrecht",
             "werkvorm": "Op locatie",
             "uren": "36-40 uur per week",
@@ -624,7 +639,7 @@ def voorbeeld_opdrachten():
         {
             "titel": "BIM-modelleur E-installaties",
             "uren_min": 32,
-            "functiegebied": "BIM-modelleur",
+            "functiegebied": "BIM-modelleur elektrotechniek",
             "locatie": "Rotterdam",
             "werkvorm": "Hybride",
             "uren": "32-40 uur per week",

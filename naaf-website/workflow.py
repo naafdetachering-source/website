@@ -425,7 +425,20 @@ def score_candidate(job, person, today=None):
         reasons.append("Contractvorm moet nog bevestigd worden.")
     funcs = words(person.get("desired_functions"))
     target = words(job.get("functiegebied"))
-    if target and funcs:
+    disciplines = {"elektrotechniek": "elektrotechniek", "werktuigbouwkunde": "werktuigbouwkunde"}
+    job_disc = {d for d in disciplines if d in target}
+    person_disc = {d for d in disciplines if d in funcs}
+    if target and funcs and job_disc and person_disc and not (job_disc & person_disc):
+        # E en W zijn verschillende vakmensen: geen functiepunten, wel zichtbaar maken.
+        known += 30
+        reasons.append(
+            "Andere discipline: opdracht vraagt "
+            + "/".join(sorted(job_disc))
+            + ", kandidaat zoekt "
+            + "/".join(sorted(person_disc))
+            + "."
+        )
+    elif target and funcs:
         known += 30
         ratio = len(target & funcs) / len(target)
         score += round(30 * ratio)

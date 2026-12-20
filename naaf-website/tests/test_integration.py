@@ -73,7 +73,7 @@ def test_import_review_publish_and_match(demo):
     fields = {
         "csrf_token": "testing",
         "titel": tag,
-        "functiegebied": "Werkvoorbereider",
+        "functiegebied": "Werkvoorbereider elektrotechniek",
         "locatie": "Haarlem",
         "uren": "36 uur",
         "uren_min": "36",
@@ -245,7 +245,7 @@ def test_beide_aanmeldformulieren(demo, monkeypatch):
             "bedrijfsnaam": "Fictief installatiebedrijf",
             "contactpersoon": "Test contact",
             "email": bedrijf_email,
-            "functie": "Werkvoorbereider",
+            "functie": "Werkvoorbereider elektrotechniek",
             "toelichting": "Fictieve testaanvraag.",
         },
     )
@@ -275,7 +275,7 @@ def test_beide_aanmeldformulieren(demo, monkeypatch):
             "SELECT vakgebied, cv_bestandsnaam, wachtwoord_hash FROM professional_aanmeldingen WHERE email=%s",
             (kandidaat_email,),
         ).fetchone()
-        assert bedrijf["functie"] == "Werkvoorbereider"
+        assert bedrijf["functie"] == "Werkvoorbereider elektrotechniek"
         assert kandidaat["vakgebied"] == "Installatie- en elektrotechniek"
         assert kandidaat["wachtwoord_hash"] is None
         assert (
@@ -680,7 +680,7 @@ def test_fictional_test_draft_cannot_publish_or_send(demo):
     page = client.get(route)
     assert page.status_code == 200 and b"Fictieve testvacature: alleen controleren" in page.data
     fields = dict(csrf_token="test-draft", action="publish", confirm_review="yes",
-                  titel=subject, functiegebied="Werkvoorbereider",
+                  titel=subject, functiegebied="Werkvoorbereider elektrotechniek",
                   samenvatting="Fictieve opdracht", omschrijving="Plan het werk.", eisen="VCA")
     assert client.post(route, data=fields).status_code == 302
     assert client.post(route + "/reply", data=dict(csrf_token="test-draft", confirm_send="yes",
