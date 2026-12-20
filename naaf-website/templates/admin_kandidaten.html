@@ -14,7 +14,7 @@
   <label class="vacature-sr-only" for="f-sector">Sector</label>
   <select id="f-sector" name="sector" onchange="this.form.submit()"><option value="">Alle sectoren</option>{% for s in sector_namen %}<option {{ 'selected' if sector == s }}>{{ s }}</option>{% endfor %}</select>
   <label class="vacature-sr-only" for="f-stage">Status</label>
-  <select id="f-stage" name="stage" onchange="this.form.submit()"><option value="">Alle statussen</option>{% for k, v in stages.items() %}<option value="{{ k }}" {{ 'selected' if stage == k }}>{{ v }}</option>{% endfor %}</select>
+  <select id="f-stage" name="stage" onchange="this.form.submit()"><option value="">Alle statussen</option>{% for k, v in stage_keuze.items() %}<option value="{{ k }}" {{ 'selected' if stage == k }}>{{ v }}</option>{% endfor %}<option value="nieuw" {{ 'selected' if stage == 'nieuw' }}>Geen status</option></select>
   <label class="ats-check"><input type="checkbox" name="hotlist" value="1" {{ 'checked' if hotlist }} onchange="this.form.submit()"> Alleen hotlist</label>
   <button class="btn btn-blue">Zoeken</button>
   {% if q or sector or stage or hotlist %}<a class="db-link" href="{{ url_for('ats.kandidaten') }}">Wissen</a>{% endif %}
@@ -22,7 +22,7 @@
 
 <div class="db-card ats-list">
   <div class="ats-row ats-row-head" aria-hidden="true">
-    <span>Kandidaat</span><span>Plaats</span><span>Status</span><span>Laatste contact</span><span>Sollicitaties</span>
+    <span>Kandidaat</span><span>Vakgebied</span><span>Plaats</span><span>Status</span><span>Sollicitaties</span>
   </div>
   {% for k in kandidaten %}
   <a class="ats-row" href="{{ url_for('ats.kandidaat', professional_id=k.id) }}">
@@ -30,12 +30,12 @@
       <span class="ats-avatar">{{ k.initialen }}</span>
       <span class="ats-person-text">
         <strong>{{ k.naam }}{% if k.hotlist %} <span class="ats-hot">Hotlist</span>{% endif %}</strong>
-        <span>{{ k.desired_functions or k.vakgebied }}</span>
+        <span>{{ k.desired_functions or 'Functie nog onbekend' }}</span>
       </span>
     </span>
+    <span class="ats-cell">{{ k.vakgebied }}</span>
     <span class="ats-cell">{{ k.woonplaats or '–' }}</span>
-    <span class="ats-cell"><span class="ats-stage ats-stage-{{ k.stage }}">{{ stages.get(k.stage, k.stage) }}</span>{% if k.followup_on %}<small class="{{ 'db-red' if k.followup_on <= today }}">opvolgen {{ k.followup_on.strftime('%d-%m') }}</small>{% endif %}</span>
-    <span class="ats-cell">{{ k.last_contact.strftime('%d-%m-%Y') if k.last_contact else 'Nog geen' }}</span>
+    <span class="ats-cell">{% if k.stage != 'nieuw' %}<span class="ats-stage ats-stage-{{ k.stage }}">{{ stages.get(k.stage, k.stage) }}</span>{% else %}–{% endif %}{% if k.followup_on %}<small class="{{ 'db-red' if k.followup_on <= today }}">opvolgen {{ k.followup_on.strftime('%d-%m') }}</small>{% endif %}</span>
     <span class="ats-cell">{{ k.aantal_sollicitaties }}</span>
   </a>
   {% else %}

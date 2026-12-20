@@ -17,7 +17,7 @@
           <h1>{{ p.naam }}</h1>
           <p>{{ (voorkeur.desired_functions if voorkeur and voorkeur.desired_functions) or p.vakgebied }}{% if p.woonplaats %} · {{ p.woonplaats }}{% endif %}</p>
           <div class="cpt-meta">
-            <span class="ats-stage ats-stage-{{ crm.stage }}">{{ stages.get(crm.stage, crm.stage) }}</span>
+            {% if crm.stage != 'nieuw' %}<span class="ats-stage ats-stage-{{ crm.stage }}">{{ stages.get(crm.stage, crm.stage) }}</span>{% endif %}
             {% if voorkeur and voorkeur.hotlist %}<span class="ats-hot">Hotlist</span>{% endif %}
             {% if p.beschikbaarheid %}<span>Beschikbaar vanaf {{ p.beschikbaarheid }}</span>{% endif %}
           </div>
@@ -36,7 +36,7 @@
       <h2>Status en opvolging</h2>
       <form method="post" class="ats-inline-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="status">
-        <div class="field"><label for="k-stage">Status</label><select id="k-stage" name="stage">{% for k, v in stages.items() %}<option value="{{ k }}" {{ 'selected' if crm.stage == k }}>{{ v }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="k-stage">Status</label><select id="k-stage" name="stage"><option value="nieuw" {{ 'selected' if crm.stage == 'nieuw' }}>Geen status</option>{% for k, v in stage_keuze.items() %}<option value="{{ k }}" {{ 'selected' if crm.stage == k }}>{{ v }}</option>{% endfor %}{% if crm.stage == 'voorgesteld' %}<option value="voorgesteld" selected>Voorgesteld (oud)</option>{% endif %}</select></div>
         <div class="field"><label for="k-follow">Opvolgen op</label><input id="k-follow" type="date" name="followup_on" value="{{ crm.followup_on or '' }}"></div>
         <button class="btn btn-outline">Opslaan</button>
       </form>

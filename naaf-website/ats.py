@@ -19,6 +19,8 @@ def register_ats(app, *, get_db, admin_required, admin_email, functions, sectore
 
     bp = Blueprint("ats", __name__, url_prefix="/admin")
     sector_namen = [s["naam"] for s in sectoren.values()]
+    # "Nieuw" is de standaardwaarde (= geen status); "Voorgesteld" wordt niet meer gebruikt.
+    stage_keuze = {k: v for k, v in STAGES.items() if k not in ("nieuw", "voorgesteld")}
 
     def _json_list(value):
         try:
@@ -45,7 +47,6 @@ def register_ats(app, *, get_db, admin_required, admin_email, functions, sectore
                       p.tags_json,p.cv_bestandsnaam,p.profielfoto_bestandsnaam,p.aangemaakt_op,
                       coalesce(c.stage,'nieuw') AS stage,c.followup_on,
                       coalesce(pr.hotlist,false) AS hotlist,coalesce(pr.desired_functions,'') AS desired_functions,
-                      (SELECT max(contacted_at) FROM naaf_crm_contacts k WHERE k.professional_id=p.id) AS last_contact,
                       (SELECT count(*) FROM sollicitaties s WHERE s.professional_id=p.id
                          OR lower(s.email)=lower(p.email)) AS aantal_sollicitaties
                FROM professional_aanmeldingen p
@@ -67,7 +68,7 @@ def register_ats(app, *, get_db, admin_required, admin_email, functions, sectore
             lijst.append(item)
         return render_template(
             "admin_kandidaten.html", kandidaten=lijst, q=q, sector=sector, stage=stage,
-            hotlist=hotlist, stages=STAGES, sector_namen=sector_namen, today=amsterdam_today(),
+            hotlist=hotlist, stages=STAGES, stage_keuze=stage_keuze, sector_namen=sector_namen, today=amsterdam_today(),
         )
 
     @bp.route("/kandidaten/<int:professional_id>", methods=["GET", "POST"])
@@ -157,7 +158,7 @@ def register_ats(app, *, get_db, admin_required, admin_email, functions, sectore
 
         return render_template(
             "admin_kandidaat.html", p=persoon, crm=crm, voorkeur=voorkeur, tijdlijn=tijdlijn,
-            sollicitaties=sollicitaties, passend=passend, stages=STAGES, channels=CHANNELS,
+            sollicitaties=sollicitaties, passend=passend, stages=STAGES, stage_keuze=stage_keuze, channels=CHANNELS,
         )
 
     @bp.get("/kandidaten/<int:professional_id>/cv-voorbeeld")
