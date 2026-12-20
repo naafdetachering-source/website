@@ -11,16 +11,15 @@
   </div>
 
   <div class="sb-group">
-    <div class="sb-label">Opdrachten</div>
-    <a href="{{ url_for('admin_dashboard') }}" class="sb-link {{ 'active' if ep in ['admin_dashboard','admin_sollicitaties','workflow.matching','admin_opdracht_wijzigen'] }}">Opdrachten &amp; sollicitaties{% if t.sollicitaties %}<span class="sb-count">{{ t.sollicitaties }}</span>{% endif %}</a>
-    <a href="{{ url_for('admin_opdracht_nieuw') }}" class="sb-link {{ 'active' if ep == 'admin_opdracht_nieuw' }}">Nieuwe opdracht</a>
+    <div class="sb-label">Vacatures</div>
+    <a href="{{ url_for('ats.vacatures') }}" class="sb-link {{ 'active' if ep in ['ats.vacatures','ats.vacature','admin_dashboard','admin_sollicitaties','workflow.matching','admin_opdracht_wijzigen'] }}">Alle vacatures{% if t.sollicitaties %}<span class="sb-count">{{ t.sollicitaties }}</span>{% endif %}</a>
+    <a href="{{ url_for('admin_opdracht_nieuw') }}" class="sb-link {{ 'active' if ep == 'admin_opdracht_nieuw' }}">Nieuwe vacature</a>
   </div>
 
   <div class="sb-group">
     <div class="sb-label">Kandidaten</div>
-    <a href="{{ url_for('ops.crm') }}" class="sb-link {{ 'active' if ep in ['ops.crm','ops.crm_detail'] }}">Kandidaten-CRM</a>
+    <a href="{{ url_for('ats.kandidaten') }}" class="sb-link {{ 'active' if ep in ['ats.kandidaten','ats.kandidaat','admin_professionals','admin_professional_detail','ops.crm','ops.crm_detail','workflow.admin_preferences'] }}">Alle kandidaten</a>
     <a href="{{ url_for('workflow.hotlist') }}" class="sb-link {{ 'active' if ep == 'workflow.hotlist' }}">Hotlist</a>
-    <a href="{{ url_for('admin_professionals') }}" class="sb-link {{ 'active' if ep in ['admin_professionals','admin_professional_detail'] }}">Professionals</a>
   </div>
 
   <div class="sb-group sb-bottom">

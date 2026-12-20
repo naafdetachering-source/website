@@ -30,7 +30,7 @@
       </span>
       <span class="mld-ago">{{ n.ago }}</span>
     </a>
-    {% if kind == 'match' and n.professional_id %}<a class="mld-side" href="{{ url_for('ops.crm_detail', professional_id=n.professional_id) }}">Kandidaat</a>{% endif %}
+    {% if kind == 'match' and n.professional_id %}<a class="mld-side" href="{{ url_for('ats.kandidaat', professional_id=n.professional_id) }}">Kandidaat</a>{% endif %}
     <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ n.id }}">
       <button class="mld-check" aria-label="Afvinken zonder openen" title="Afvinken"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></button>
     </form>

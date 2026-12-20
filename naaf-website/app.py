@@ -2552,7 +2552,7 @@ def admin_opdracht_toggle(opdracht_id):
         "UPDATE opdrachten SET actief = NOT actief WHERE id = %s", (opdracht_id,)
     )
     commit_db(db)
-    return redirect(url_for("admin_dashboard"))
+    return redirect(safe_next(request.form.get("next"), url_for("admin_dashboard")))
 
 
 @app.route("/admin/ict-opruimen", methods=["GET", "POST"])
@@ -3220,6 +3220,20 @@ register_operations(
     admin_required=admin_required,
     admin_email=ADMIN_EMAIL,
     functions=FUNCTIES,
+)
+
+from ats import register_ats
+
+register_ats(
+    app,
+    get_db=get_db,
+    admin_required=admin_required,
+    admin_email=ADMIN_EMAIL,
+    functions=FUNCTIES,
+    sectoren=SECTOREN,
+    safe_professional=safe_professional,
+    private_download=private_download,
+    deadline_info=bereken_deadline_info,
 )
 
 register_account_routes(

@@ -336,11 +336,11 @@ def register_operations(app, *, get_db, admin_required, admin_email, functions):
         if row["draft_id"]:
             return url_for("workflow.draft", draft_id=row["draft_id"])
         if row["kind"] == "followup" and row["professional_id"]:
-            return url_for("ops.crm_detail", professional_id=row["professional_id"])
+            return url_for("ats.kandidaat", professional_id=row["professional_id"])
         if row["opdracht_id"]:
             return url_for("workflow.matching", opdracht_id=row["opdracht_id"])
         if row["professional_id"]:
-            return url_for("ops.crm_detail", professional_id=row["professional_id"])
+            return url_for("ats.kandidaat", professional_id=row["professional_id"])
         if row["kind"] == "inbox":
             return url_for("workflow.inbox")
         if row["kind"] == "worker":

@@ -1,0 +1,126 @@
+{% extends "base.html" %}{% block title %}{{ p.naam }} | naaf beheer{% endblock %}{% block content %}
+<section class="workflow-section"><div class="wrap workflow-wide">{% include '_admin_nav.html' %}{% include '_workflow_flashes.html' %}
+
+<a class="cpt-back" href="{{ url_for('ats.kandidaten') }}">&larr; Alle kandidaten</a>
+
+<div class="ats-detail">
+  <div class="ats-main">
+
+    <div class="cpt-card ats-hero">
+      <div class="ats-hero-top">
+        {% if p.profielfoto_bestandsnaam %}
+          <img class="ats-photo" src="{{ url_for('admin_professional_foto', professional_id=p.id) }}" alt="">
+        {% else %}
+          <span class="ats-avatar ats-avatar-lg">{{ p.initialen }}</span>
+        {% endif %}
+        <div class="ats-hero-text">
+          <h1>{{ p.naam }}</h1>
+          <p>{{ (voorkeur.desired_functions if voorkeur and voorkeur.desired_functions) or p.vakgebied }}{% if p.woonplaats %} · {{ p.woonplaats }}{% endif %}</p>
+          <div class="cpt-meta">
+            <span class="ats-stage ats-stage-{{ crm.stage }}">{{ stages.get(crm.stage, crm.stage) }}</span>
+            {% if voorkeur and voorkeur.hotlist %}<span class="ats-hot">Hotlist</span>{% endif %}
+            {% if p.beschikbaarheid %}<span>Beschikbaar vanaf {{ p.beschikbaarheid }}</span>{% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="ats-contact">
+        <a class="db-btn-ghost" href="mailto:{{ p.email }}">{{ p.email }}</a>
+        {% if p.telefoon %}<a class="db-btn-ghost" href="tel:{{ p.telefoon|replace(' ', '') }}">{{ p.telefoon }}</a>{% endif %}
+        {% if p.linkedin %}<a class="db-btn-ghost" href="{{ p.linkedin }}" target="_blank" rel="noopener">LinkedIn</a>{% endif %}
+        <a class="db-btn-ghost" href="{{ url_for('workflow.admin_preferences', professional_id=p.id) }}">Hotlist &amp; voorkeuren</a>
+      </div>
+      {% if p.tags %}<div class="ats-tags">{% for t in p.tags %}<span class="tag-chip">{{ t }}</span>{% endfor %}</div>{% endif %}
+    </div>
+
+    <div class="cpt-card">
+      <h2>Status en opvolging</h2>
+      <form method="post" class="ats-inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="status">
+        <div class="field"><label for="k-stage">Status</label><select id="k-stage" name="stage">{% for k, v in stages.items() %}<option value="{{ k }}" {{ 'selected' if crm.stage == k }}>{{ v }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="k-follow">Opvolgen op</label><input id="k-follow" type="date" name="followup_on" value="{{ crm.followup_on or '' }}"></div>
+        <button class="btn btn-outline">Opslaan</button>
+      </form>
+    </div>
+
+    <div class="cpt-card">
+      <h2>Profiel</h2>
+      <dl class="ats-dl">
+        <dt>Sector</dt><dd>{{ p.vakgebied }}</dd>
+        {% if p.ervaring %}<dt>Ervaring</dt><dd>{{ p.ervaring }}</dd>{% endif %}
+        <dt>Contractvorm</dt><dd>{{ {'zzp':'ZZP','detachering':'Detachering','beide':'Beide'}.get(p.voorkeur, p.voorkeur) }}</dd>
+        {% if voorkeur %}
+          {% if voorkeur.desired_functions %}<dt>Gewenste functies</dt><dd>{{ voorkeur.desired_functions }}</dd>{% endif %}
+          {% if voorkeur.desired_regions %}<dt>Regio</dt><dd>{{ voorkeur.desired_regions }}{% if voorkeur.max_distance_km %} · max {{ voorkeur.max_distance_km }} km{% endif %}</dd>{% endif %}
+          {% if voorkeur.hours_min or voorkeur.hours_max %}<dt>Uren per week</dt><dd>{{ voorkeur.hours_min or '?' }} tot {{ voorkeur.hours_max or '?' }}</dd>{% endif %}
+          {% if voorkeur.desired_work_mode %}<dt>Werkvorm</dt><dd>{{ voorkeur.desired_work_mode }}</dd>{% endif %}
+          {% if voorkeur.min_hourly_rate %}<dt>Minimum tarief</dt><dd>€ {{ voorkeur.min_hourly_rate }} per uur</dd>{% endif %}
+          {% if voorkeur.min_salary %}<dt>Minimum salaris</dt><dd>€ {{ voorkeur.min_salary }}</dd>{% endif %}
+        {% endif %}
+        <dt>Aangemeld</dt><dd>{{ p.aangemaakt_op[:10] if p.aangemaakt_op else '–' }}</dd>
+        <dt>Account</dt><dd>{{ 'Kan inloggen' if p.has_account else 'Geen account' }}</dd>
+      </dl>
+      {% if p.toelichting %}<p class="ats-text">{{ p.toelichting }}</p>{% endif %}
+      {% if voorkeur and voorkeur.notes %}<p class="ats-text"><strong>Notitie voorkeuren:</strong> {{ voorkeur.notes }}</p>{% endif %}
+    </div>
+
+    <div class="cpt-card">
+      <h2>Passende open vacatures</h2>
+      {% for m in passend %}
+        <a class="ats-mini" href="{{ url_for('ats.vacature', opdracht_id=m.job.id) }}"><span><strong>{{ m.job.titel }}</strong><small>{{ m.job.locatie or '' }}</small></span><span class="db-pill">{{ m.score }}/100</span></a>
+      {% else %}
+        <p class="db-muted">Geen open vacatures die nu passen. Is de kandidaat beschikbaar en staan de voorkeuren ingevuld?</p>
+      {% endfor %}
+    </div>
+
+    <div class="cpt-card">
+      <h2>Sollicitaties <span class="db-muted">{{ sollicitaties|length }}</span></h2>
+      {% for s in sollicitaties %}
+        <a class="ats-mini" href="{{ url_for('ats.vacature', opdracht_id=s.opdracht_id) }}"><span><strong>{{ s.titel }}</strong><small>{{ s.aangemaakt_op[:10] }}{% if s.locatie %} · {{ s.locatie }}{% endif %}</small></span><span class="status-badge status-{{ s.status|replace(' ', '-') }}">{{ s.status|capitalize }}</span></a>
+      {% else %}
+        <p class="db-muted">Nog niet gesolliciteerd.</p>
+      {% endfor %}
+    </div>
+
+    <div class="cpt-card">
+      <h2>Tijdlijn</h2>
+      <form method="post" class="ats-note-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="notitie">
+        <label class="vacature-sr-only" for="k-summary">Notitie</label>
+        <textarea id="k-summary" name="summary" rows="2" maxlength="4000" placeholder="Wat is er besproken?" required></textarea>
+        <div class="ats-note-actions">
+          <label class="vacature-sr-only" for="k-channel">Type</label>
+          <select id="k-channel" name="channel">{% for k, v in channels.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+          <button class="btn btn-blue">Toevoegen</button>
+        </div>
+      </form>
+      <ol class="ats-timeline">
+        {% for c in tijdlijn %}
+        <li><span class="ats-tl-type">{{ channels.get(c.channel, c.channel) }}</span><span class="ats-tl-date">{{ c.contacted_at.strftime('%d-%m-%Y %H:%M') }}</span><p>{{ c.summary }}</p></li>
+        {% else %}
+        <li class="db-muted">Nog geen contactmomenten.</li>
+        {% endfor %}
+      </ol>
+    </div>
+
+    <form method="post" action="{{ url_for('admin_professional_verwijderen', professional_id=p.id) }}" onsubmit="return confirm('Kandidaat en cv definitief verwijderen?');" class="ats-danger">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="mld-textbtn" style="color:#b42318">Kandidaat verwijderen</button>
+    </form>
+  </div>
+
+  <aside class="ats-cv">
+    <div class="ats-cv-head">
+      <strong>Cv</strong>
+      {% if p.cv_bestandsnaam %}
+      <span><a href="{{ url_for('admin_download_professional_cv', professional_id=p.id) }}" target="_blank" rel="noopener">Nieuw tabblad</a> · <a href="{{ url_for('admin_download_professional_cv', professional_id=p.id, download=1) }}">Download</a></span>
+      {% endif %}
+    </div>
+    {% if p.cv_bestandsnaam and p.cv_bestandsnaam.lower().endswith('.pdf') %}
+      <iframe class="ats-cv-frame" src="{{ url_for('ats.kandidaat_cv', professional_id=p.id) }}#view=FitH" title="Cv van {{ p.naam }}"></iframe>
+    {% elif p.cv_bestandsnaam %}
+      <p class="db-empty">Dit cv is geen pdf ({{ p.cv_originele_naam }}). Gebruik Download om het te openen.</p>
+    {% else %}
+      <p class="db-empty">Nog geen cv geüpload.</p>
+    {% endif %}
+  </aside>
+</div>
+</div></section>{% endblock %}

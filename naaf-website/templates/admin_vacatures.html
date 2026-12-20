@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% block title %}Vacatures | naaf beheer{% endblock %}{% block content %}
+<section class="workflow-section"><div class="wrap">{% include '_admin_nav.html' %}{% include '_workflow_flashes.html' %}
+
+<header class="db-head">
+  <div><h1>Vacatures</h1><p class="db-date">{{ tellers.online }} online · {{ tellers.verlopen }} deadline verlopen · {{ tellers.offline }} offline</p></div>
+  <a class="btn btn-blue" href="{{ url_for('admin_opdracht_nieuw') }}">+ Nieuwe vacature</a>
+</header>
+
+<form method="get" class="ats-filters" role="search">
+  <label class="ats-search">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <span class="vacature-sr-only">Zoeken</span>
+    <input type="search" name="q" value="{{ q }}" placeholder="Zoek op titel, functie, plaats…" autofocus>
+  </label>
+  <div class="ats-tabs" role="group" aria-label="Status">
+    {% for key, label in [('', 'Alle'), ('online', 'Online'), ('verlopen', 'Verlopen'), ('offline', 'Offline')] %}
+    <button name="status" value="{{ key }}" class="ats-tab {{ 'is-active' if status == key }}">{{ label }}</button>
+    {% endfor %}
+  </div>
+  <label class="vacature-sr-only" for="v-sector">Sector</label>
+  <select id="v-sector" name="sector" onchange="this.form.submit()"><option value="">Alle sectoren</option>{% for s in sector_namen %}<option {{ 'selected' if sector == s }}>{{ s }}</option>{% endfor %}</select>
+  {% if q or status or sector %}<a class="db-link" href="{{ url_for('ats.vacatures') }}">Wissen</a>{% endif %}
+</form>
+
+<div class="db-card ats-list">
+  <div class="ats-row ats-row-v ats-row-head" aria-hidden="true">
+    <span>Vacature</span><span>Plaats</span><span>Deadline</span><span>Sollicitaties</span><span>Status</span>
+  </div>
+  {% for v in vacatures %}
+  <a class="ats-row ats-row-v" href="{{ url_for('ats.vacature', opdracht_id=v.id) }}">
+    <span class="ats-person-text"><strong>{{ v.titel }}</strong><span>{{ v.functiegebied }}{% if v.contractvorm %} · {{ v.contractvorm }}{% endif %}</span></span>
+    <span class="ats-cell">{{ v.locatie or '–' }}</span>
+    <span class="ats-cell">{% if v.deadline %}<span class="{{ 'db-red' if v.deadline.verstreken else ('ats-amber' if v.deadline.dagen <= 7 else '') }}">{{ v.sollicitatie_deadline }}</span>{% else %}–{% endif %}</span>
+    <span class="ats-cell">{{ v.aantal }}{% if v.open_aantal %} <small class="ats-amber">({{ v.open_aantal }} open)</small>{% endif %}</span>
+    <span class="ats-cell"><span class="ats-status ats-status-{{ v.status_key }}">{{ v.status_label }}</span></span>
+  </a>
+  {% else %}
+  <p class="db-empty">Geen vacatures gevonden.</p>
+  {% endfor %}
+</div>
+</div></section>{% endblock %}

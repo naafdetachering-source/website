@@ -1,0 +1,75 @@
+{% extends "base.html" %}{% block title %}{{ job.titel }} | naaf beheer{% endblock %}{% block content %}
+<section class="workflow-section"><div class="wrap workflow-wide">{% include '_admin_nav.html' %}{% include '_workflow_flashes.html' %}
+
+<a class="cpt-back" href="{{ url_for('ats.vacatures') }}">&larr; Alle vacatures</a>
+
+<div class="ats-detail ats-detail-v">
+  <div class="ats-main">
+    <div class="cpt-card ats-hero">
+      <h1 class="ats-vtitle">{{ job.titel }}</h1>
+      <div class="cpt-meta">
+        <span class="ats-status ats-status-{{ status_key }}">{{ status_label }}</span>
+        <span>{{ job.functiegebied }}</span>
+        {% if job.locatie %}<span>{{ job.locatie }}</span>{% endif %}
+        {% if deadline %}<span class="{{ 'db-red' if deadline.verstreken else ('ats-amber' if deadline.dagen <= 7 else '') }}">Deadline {{ job.sollicitatie_deadline }}{% if not deadline.verstreken %} (nog {{ deadline.dagen }} dag{{ 'en' if deadline.dagen != 1 }}){% endif %}</span>{% endif %}
+      </div>
+      <div class="ats-contact">
+        <a class="btn btn-blue" href="{{ url_for('workflow.matching', opdracht_id=job.id) }}">Top 4 matches</a>
+        <a class="db-btn-ghost" href="{{ url_for('admin_opdracht_wijzigen', opdracht_id=job.id) }}">Wijzigen</a>
+        {% if status_key == 'online' %}<a class="db-btn-ghost" href="{{ url_for('opdracht_detail', opdracht_id=job.id) }}" target="_blank" rel="noopener">Bekijk op website</a>{% endif %}
+        <form method="post" action="{{ url_for('admin_opdracht_toggle', opdracht_id=job.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ url_for('ats.vacature', opdracht_id=job.id) }}">
+          <button class="db-btn-ghost" onclick="return confirm('{{ 'Vacature offline halen?' if job.actief else 'Vacature weer online zetten?' }}')">{{ 'Offline halen' if job.actief else 'Online zetten' }}</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="cpt-card">
+      <h2>Kerngegevens</h2>
+      <dl class="ats-dl">
+        {% for label, value in [('Sector', job.sector), ('Uren', job.uren), ('Minimum uren', job.uren_min), ('Startdatum', job.startdatum), ('Duur', job.duur), ('Contractvorm', job.contractvorm), ('Werkvorm', job.werkvorm), ('Ervaringsniveau', job.ervaringsniveau), ('Ploegendienst', job.ploegendienst), ('Werktijden', job.werktijden), ('Tarief', job.tarief_indicatie), ('Geplaatst', (job.aangemaakt_op or '')[:10])] %}
+          {% if value %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endif %}
+        {% endfor %}
+      </dl>
+    </div>
+
+    <div class="cpt-card">
+      <h2>Vacaturetekst</h2>
+      {% if job.samenvatting %}<p class="ats-lead">{{ job.samenvatting }}</p>{% endif %}
+      <div class="ats-text" style="white-space:pre-line">{{ job.omschrijving }}</div>
+    </div>
+
+    <div class="cpt-card ats-lists">
+      {% for titel, items in [('Harde eisen', eisen), ('Wensen', wensen), ('Werkzaamheden', werkzaamheden), ('Certificaten', certificaten)] %}
+        {% if items %}<div><h2>{{ titel }}</h2><ul>{% for i in items %}<li>{{ i }}</li>{% endfor %}</ul></div>{% endif %}
+      {% endfor %}
+    </div>
+
+    {% if job.notities %}
+    <div class="cpt-card cpt-private"><h2>Interne notities <span class="db-muted">nooit openbaar</span></h2><p class="ats-text" style="white-space:pre-line">{{ job.notities }}</p></div>
+    {% endif %}
+  </div>
+
+  <aside class="ats-side">
+    <div class="cpt-card">
+      <div class="ats-side-head">
+        <h2>Kandidaten <span class="db-muted">{{ sollicitanten|length }}</span></h2>
+        <a class="db-link" href="{{ url_for('admin_sollicitaties', opdracht_id=job.id) }}">Beheren</a>
+      </div>
+      {% for s in sollicitanten %}
+        <div class="ats-applicant">
+          <span class="ats-avatar">{{ s.initialen }}</span>
+          <span class="ats-person-text">
+            {% if s.professional_id %}<a href="{{ url_for('ats.kandidaat', professional_id=s.professional_id) }}"><strong>{{ s.naam }}</strong></a>{% else %}<strong>{{ s.naam }}</strong>{% endif %}
+            <span>{{ s.woonplaats or s.email }} · {{ s.aangemaakt_op[:10] }}</span>
+            <span class="status-badge status-{{ s.status|replace(' ', '-') }}" style="width:max-content;margin-top:4px">{{ s.status|capitalize }}</span>
+          </span>
+          {% if s.cv_bestandsnaam %}<a class="mld-side" href="{{ url_for('admin_download_cv', sollicitatie_id=s.id) }}" target="_blank" rel="noopener">Cv</a>{% endif %}
+        </div>
+      {% else %}
+        <p class="db-muted">Nog geen sollicitaties. Bekijk de top 4 matches uit je hotlist.</p>
+      {% endfor %}
+    </div>
+  </aside>
+</div>
+</div></section>{% endblock %}

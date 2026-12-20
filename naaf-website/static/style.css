@@ -1520,3 +1520,82 @@ form.cpt-main{margin:0}
 @media (max-width:640px){.cpt-grid,.cpt-grid-3{grid-template-columns:1fr}.mld-main{padding-left:16px}.mld-ago{display:none}}
 
 section.db-card,section.db-section{padding:0}
+
+/* ===== Kandidaten- en vacaturedatabase (dec 2026) ===== */
+.ats-filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:18px}
+.ats-filters select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:#fff;font:inherit;font-size:.9rem}
+.ats-search{flex:1 1 300px;display:flex;align-items:center;gap:8px;min-height:44px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:0 12px;color:#6b707a}
+.ats-search input{border:0;outline:0;flex:1;min-width:0;font:inherit;font-size:.95rem;background:transparent;color:var(--ink)}
+.ats-search:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-tint)}
+.ats-check{display:flex;align-items:center;gap:6px;font-size:.9rem}
+.ats-tabs{display:flex;background:#ecedea;border-radius:10px;padding:3px}
+.ats-tab{border:0;background:none;font:inherit;font-size:.88rem;font-weight:500;padding:8px 14px;border-radius:8px;color:var(--ink-soft);cursor:pointer;min-height:38px}
+.ats-tab.is-active{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.ats-list{margin-bottom:28px}
+.ats-row{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr) 110px;align-items:center;gap:16px;padding:12px 24px;border-top:1px solid #efefeb;color:var(--ink);text-decoration:none}
+.ats-row-v{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr) minmax(0,1fr) 120px 140px}
+a.ats-row:hover{background:#f7f8fd}
+.ats-row-head{border-top:0;padding-top:14px;padding-bottom:10px;font-size:.74rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#6b707a}
+.ats-person{display:flex;align-items:center;gap:12px;min-width:0}
+.ats-person-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ats-person-text strong{font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ats-person-text span{font-size:.84rem;color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ats-person-text a{color:var(--ink)}
+.ats-cell{font-size:.88rem;color:#3a3f4a;display:flex;flex-direction:column;gap:2px;min-width:0}
+.ats-cell small{font-size:.76rem;color:var(--ink-soft)}
+.ats-avatar{width:38px;height:38px;flex:none;border-radius:50%;background:var(--blue-tint);color:var(--blue-deep);display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:.85rem}
+.ats-avatar-lg{width:72px;height:72px;font-size:1.4rem}
+.ats-photo{width:72px;height:72px;border-radius:50%;object-fit:cover;flex:none}
+.ats-hot{display:inline-block;font-size:.7rem;font-weight:600;color:#8a5a0b;background:var(--amber-tint);padding:2px 7px;border-radius:999px;vertical-align:middle}
+.ats-stage{display:inline-block;width:max-content;font-size:.78rem;font-weight:600;padding:3px 9px;border-radius:999px;background:#f0f1ee;color:#3a3f4a}
+.ats-stage-beschikbaar,.ats-stage-geplaatst{background:#e6f6ec;color:#17703d}
+.ats-stage-voorgesteld,.ats-stage-gesprek,.ats-stage-intake{background:var(--blue-tint);color:var(--blue-deep)}
+.ats-stage-contact{background:var(--amber-tint);color:#8a5a0b}
+.ats-stage-niet_beschikbaar{background:#f3f3f1;color:#6b707a}
+.ats-status{display:inline-block;width:max-content;font-size:.78rem;font-weight:600;padding:3px 9px;border-radius:999px}
+.ats-status-online{background:#e6f6ec;color:#17703d}.ats-status-verlopen{background:#fdecea;color:#b42318}.ats-status-offline{background:#f0f1ee;color:#6b707a}
+.ats-amber{color:#8a5a0b;font-weight:600}
+.ats-detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,1fr);gap:24px;align-items:start;margin-top:12px}
+.ats-detail-v{grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr)}
+.ats-main{display:flex;flex-direction:column;gap:16px;min-width:0}
+.ats-hero-top{display:flex;align-items:center;gap:16px}
+.ats-hero h1,.ats-vtitle{font-family:'Space Grotesk',sans-serif;font-size:1.7rem;margin:0 0 4px;line-height:1.2}
+.ats-hero-text p{margin:0 0 8px;color:var(--ink-soft)}
+.ats-contact{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
+.ats-contact form{margin:0}
+button.db-btn-ghost{background:#fff;font:inherit;font-size:.88rem;font-weight:600;color:var(--blue);cursor:pointer}
+.ats-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.ats-inline-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
+.ats-inline-form .field{margin:0;flex:1 1 160px}
+.ats-dl{display:grid;grid-template-columns:150px 1fr;gap:8px 16px;margin:0;font-size:.9rem}
+.ats-dl dt{color:var(--ink-soft)}.ats-dl dd{margin:0;overflow-wrap:anywhere}
+.ats-text{font-size:.92rem;line-height:1.65;color:#3a3f4a;margin:14px 0 0}
+.ats-lead{font-size:1rem;font-weight:500;margin:0 0 10px}
+.ats-mini{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #efefeb;color:var(--ink);text-decoration:none}
+.ats-mini:first-of-type{border-top:0}
+.ats-mini span:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ats-mini small{color:var(--ink-soft);font-size:.82rem}
+.ats-mini:hover strong{color:var(--blue-deep)}
+.ats-note-form textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:.92rem;resize:vertical}
+.ats-note-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
+.ats-note-actions select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit}
+.ats-timeline{list-style:none;margin:16px 0 0;padding:0;border-left:2px solid var(--line)}
+.ats-timeline li{position:relative;padding:0 0 16px 18px}
+.ats-timeline li::before{content:"";position:absolute;left:-6px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--blue)}
+.ats-timeline li.db-muted::before{background:var(--line)}
+.ats-tl-type{font-weight:600;font-size:.86rem;margin-right:8px}
+.ats-tl-date{font-size:.8rem;color:var(--ink-soft)}
+.ats-timeline p{margin:4px 0 0;font-size:.9rem;white-space:pre-line}
+.ats-danger{margin:4px 0 0}
+.ats-cv{position:sticky;top:96px;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;height:calc(100vh - 120px);min-height:520px}
+.ats-cv-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:.88rem}
+.ats-cv-frame{flex:1;width:100%;border:0;background:#525659}
+.ats-side{position:sticky;top:96px}
+.ats-side-head{display:flex;justify-content:space-between;align-items:baseline}
+.ats-applicant{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #efefeb}
+.ats-applicant .ats-person-text{flex:1}
+.ats-lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}
+.ats-lists ul{margin:0;padding-left:18px;font-size:.9rem;line-height:1.6}
+@media (max-width:1100px){.ats-detail,.ats-detail-v{grid-template-columns:1fr}.ats-cv{position:static;height:80vh}.ats-side{position:static}}
+@media (max-width:760px){.ats-row,.ats-row-v{grid-template-columns:1fr auto}.ats-row>.ats-cell:nth-child(n+3),.ats-row-head{display:none}.ats-lists{grid-template-columns:1fr}.ats-dl{grid-template-columns:1fr}}
+.ats-applicant{align-items:flex-start}.ats-applicant .ats-person-text strong,.ats-applicant .ats-person-text span{white-space:normal}

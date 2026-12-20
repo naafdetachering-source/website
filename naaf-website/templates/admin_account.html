@@ -12,7 +12,7 @@
 
 {% set taken = [
   (inbox_count, 'AI-concepten beoordelen', 'Vacature-inbox · reacties staan klaar om te controleren', 'Beoordelen', url_for('workflow.inbox')),
-  (totaal_in_behandeling, 'Sollicitaties afhandelen', 'Opdrachten · wachten op jouw beslissing', 'Openen', url_for('admin_dashboard')),
+  (totaal_in_behandeling, 'Sollicitaties afhandelen', 'Vacatures · wachten op jouw beslissing', 'Openen', url_for('ats.vacatures')),
   (company_count, 'Bedrijfsaanvragen beantwoorden', 'Bedrijfsaanvragen · nieuwe aanvragen van opdrachtgevers', 'Bekijken', url_for('admin_aanvragen')),
   (unread_count, 'Meldingen doorlopen', 'Meldingen · deadlines en passende kandidaten', 'Bekijken', url_for('ops.notifications')),
 ] %}
@@ -41,22 +41,22 @@
 <section class="db-section" aria-labelledby="kpi-h">
   <h2 id="kpi-h">In één oogopslag</h2>
   <div class="db-kpis">
-    <a class="db-kpi" href="{{ url_for('admin_dashboard') }}"><span class="db-kpi-label">Open opdrachten</span><span class="db-kpi-num">{{ totaal_open }}</span><span class="db-kpi-link">Naar opdrachten &rarr;</span></a>
+    <a class="db-kpi" href="{{ url_for('ats.vacatures', status='online') }}"><span class="db-kpi-label">Open vacatures</span><span class="db-kpi-num">{{ totaal_open }}</span><span class="db-kpi-link">Naar vacatures &rarr;</span></a>
     <a class="db-kpi" href="{{ url_for('admin_dashboard') }}"><span class="db-kpi-label">Deadlines komende 7 dagen</span><span class="db-kpi-num">{{ deadlines_week }}</span><span class="db-kpi-sub {{ 'db-red' if deadlines_verstreken }}">{{ deadlines_verstreken }} verlopen</span></a>
     <a class="db-kpi" href="{{ url_for('workflow.hotlist') }}"><span class="db-kpi-label">Hotlist direct beschikbaar</span><span class="db-kpi-num">{{ hotlist_count }}</span><span class="db-kpi-link">Naar hotlist &rarr;</span></a>
-    <a class="db-kpi" href="{{ url_for('admin_professionals') }}"><span class="db-kpi-label">Nieuwe professionals</span><span class="db-kpi-num">{{ nieuwe_professionals }}</span><span class="db-kpi-sub">afgelopen 7 dagen</span></a>
+    <a class="db-kpi" href="{{ url_for('ats.kandidaten') }}"><span class="db-kpi-label">Nieuwe professionals</span><span class="db-kpi-num">{{ nieuwe_professionals }}</span><span class="db-kpi-sub">afgelopen 7 dagen</span></a>
   </div>
 </section>
 
 <section class="db-card" aria-labelledby="opd-h">
   <div class="db-card-head">
     <h2 id="opd-h">Lopende opdrachten</h2>
-    <a href="{{ url_for('admin_dashboard') }}" class="db-link">Alle opdrachten &rarr;</a>
+    <a href="{{ url_for('ats.vacatures') }}" class="db-link">Alle vacatures &rarr;</a>
   </div>
   {% for o in lopende_opdrachten %}
     <div class="db-opd">
       <div class="db-opd-text">
-        <strong>{{ o.titel }}</strong>
+        <a href="{{ url_for('ats.vacature', opdracht_id=o.id) }}"><strong>{{ o.titel }}</strong></a>
         <span>{{ o.locatie or 'Locatie onbekend' }}{% if o.deadline_info %} · deadline {{ o.sollicitatie_deadline }}{% endif %} · {{ o.aantal_sollicitaties }} sollicitatie{{ 's' if o.aantal_sollicitaties != 1 }}</span>
       </div>
       {% if o.deadline_info and o.deadline_info.verstreken %}<span class="db-pill db-pill-red">Verlopen</span>
